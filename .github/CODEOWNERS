@@ -1,0 +1,8 @@
+# Pour plus d'informations, voir: https://help.github.com/articles/about-codeowners/
+
+# Propriétaires globaux - seront demandés en review pour tous les fichiers
+* @wyd-team
+
+# Fichiers spécifiques
+/.github/ @wyd-team
+/src/ @wyd-team
