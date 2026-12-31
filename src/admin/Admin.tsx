@@ -156,13 +156,17 @@ export function Admin({ initial, adressePublique }: { initial: Etat; adressePubl
 
         <main className={`${colonne} grid flex-1 grid-cols-1 content-start gap-21 pb-34`}>
           {section === 'liens' && (
-            <SectionLiens liens={page.liens} onChange={liens => modifier({ liens })} notifier={notify} />
+            <SectionLiens
+              liens={page.liens}
+              onChange={changer => setPage(p => ({ ...p, liens: changer(p.liens) }))}
+              notifier={notify}
+            />
           )}
           {section === 'profil' && <SectionProfil page={page} erreurs={erreurs} onChange={modifier} />}
           {section === 'lecteurs' && (
             <SectionLecteurs
               widgets={page.widgets}
-              onChange={widgets => modifier({ widgets })}
+              onChange={changer => setPage(p => ({ ...p, widgets: changer(p.widgets) }))}
               notifier={notify}
             />
           )}

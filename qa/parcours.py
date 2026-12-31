@@ -133,8 +133,12 @@ def remplir_au_clavier(page):
     ok('le focus suit l’élément déplacé',
        page.evaluate("document.activeElement.getAttribute('aria-label')") == 'Monter « M’écrire »')
     page.get_by_role('button', name='Supprimer « Mon site »').click()
+    page.get_by_role('switch', name='Afficher « Instagram »').click()
     page.get_by_role('button', name='Annuler').click()
-    ok('suppression annulable', page.get_by_label('Vos liens').get_by_text('Mon site').is_visible())
+    titres = page.get_by_label('Vos liens').locator('li .font-medium').all_inner_texts()
+    ok('suppression annulée : le lien reprend sa place', titres[:2] == ['M’écrire', 'Mon site'], str(titres))
+    ok('ce qui a changé entre-temps est gardé', page.get_by_text('Masqué', exact=True).is_visible())
+    page.get_by_role('switch', name='Afficher « Instagram »').click()
 
     page.goto(f'{ADMIN}/admin#lecteurs')
     for titre, adresse in [('Dans l’atelier', 'https://youtu.be/dQw4w9WgXcQ'), ('Ma liste du moment', 'https://open.spotify.com/intl-fr/playlist/37i9dQZF1DXcBWIGoYBM5M')]:
@@ -195,6 +199,12 @@ def visiter(navigateur):
     ok('aucune requête externe à l’arrivée', not externes, str(externes))
     ok('aucun cookie', not contexte.cookies())
     ok('adresse e-mail ouvrable', page.get_by_role('link', name='M’écrire').get_attribute('href') == 'mailto:moi@exemple.fr')
+    sombre = "document.documentElement.classList.contains('dark')"
+    page.get_by_role('button', name='Passer en sombre').click()
+    page.get_by_role('button', name='Passer en clair').wait_for()
+    page.reload()
+    page.get_by_role('button', name='Passer en clair').wait_for()
+    ok('thème choisi gardé au retour', page.evaluate(sombre))
     ok('au clavier : un lecteur s’atteint', tabuler_jusqua(page, 'Lire avec YouTube'))
     page.keyboard.press('Enter')
     cadre = page.locator('iframe')

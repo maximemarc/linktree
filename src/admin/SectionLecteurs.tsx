@@ -73,18 +73,26 @@ export function SectionLecteurs({
   notifier,
 }: {
   widgets: Widget[];
-  onChange: (widgets: Widget[]) => void;
+  /** Reçoit la liste du moment, pas celle du dernier affichage : voir « Annuler ». */
+  onChange: (changer: (widgets: Widget[]) => Widget[]) => void;
   notifier: NotifyWithAction;
 }) {
   const [ouvert, setOuvert] = useState<Widget | null | undefined>(undefined);
   const fermer = () => setOuvert(undefined);
   const valider = (widget: Widget) => {
-    onChange(ouvert ? widgets.map(w => (w.id === widget.id ? widget : w)) : [...widgets, widget]);
+    onChange(actuels =>
+      ouvert ? actuels.map(w => (w.id === widget.id ? widget : w)) : [...actuels, widget],
+    );
     fermer();
   };
   const supprimer = (widget: Widget) => {
-    onChange(widgets.filter(({ id }) => id !== widget.id));
-    notifier(`« ${widget.titre} » supprimé`, 'info', { label: 'Annuler', onAction: () => onChange(widgets) });
+    const rang = widgets.indexOf(widget);
+    onChange(actuels => actuels.filter(({ id }) => id !== widget.id));
+    // Remis à sa place dans la liste du moment : ce qui a été modifié entre-temps reste.
+    notifier(`« ${widget.titre} » supprimé`, 'info', {
+      label: 'Annuler',
+      onAction: () => onChange(actuels => actuels.toSpliced(rang, 0, widget)),
+    });
   };
   const plein = widgets.length >= limites.widgets;
 
@@ -113,7 +121,7 @@ export function SectionLecteurs({
           <ListeOrdonnee
             nom="Vos lecteurs"
             elements={widgets}
-            onChange={onChange}
+            onChange={suite => onChange(() => suite)}
             onModifier={setOuvert}
             onSupprimer={supprimer}
           >

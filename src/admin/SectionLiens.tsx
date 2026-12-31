@@ -14,19 +14,25 @@ export function SectionLiens({
   notifier,
 }: {
   liens: Lien[];
-  onChange: (liens: Lien[]) => void;
+  /** Reçoit la liste du moment, pas celle du dernier affichage : voir « Annuler ». */
+  onChange: (changer: (liens: Lien[]) => Lien[]) => void;
   notifier: NotifyWithAction;
 }) {
   // undefined : fenêtre fermée ; null : nouveau lien.
   const [ouvert, setOuvert] = useState<Lien | null | undefined>(undefined);
   const fermer = () => setOuvert(undefined);
   const valider = (lien: Lien) => {
-    onChange(ouvert ? liens.map(l => (l.id === lien.id ? lien : l)) : [...liens, lien]);
+    onChange(actuels => (ouvert ? actuels.map(l => (l.id === lien.id ? lien : l)) : [...actuels, lien]));
     fermer();
   };
   const supprimer = (lien: Lien) => {
-    onChange(liens.filter(({ id }) => id !== lien.id));
-    notifier(`« ${lien.titre} » supprimé`, 'info', { label: 'Annuler', onAction: () => onChange(liens) });
+    const rang = liens.indexOf(lien);
+    onChange(actuels => actuels.filter(({ id }) => id !== lien.id));
+    // Remis à sa place dans la liste du moment : ce qui a été modifié entre-temps reste.
+    notifier(`« ${lien.titre} » supprimé`, 'info', {
+      label: 'Annuler',
+      onAction: () => onChange(actuels => actuels.toSpliced(rang, 0, lien)),
+    });
   };
   const plein = liens.length >= limites.liens;
   const maintenant = new Date();
@@ -56,7 +62,7 @@ export function SectionLiens({
           <ListeOrdonnee
             nom="Vos liens"
             elements={liens}
-            onChange={onChange}
+            onChange={suite => onChange(() => suite)}
             onModifier={setOuvert}
             onSupprimer={supprimer}
           >
@@ -88,7 +94,9 @@ export function SectionLiens({
                     <Switch
                       checked={lien.actif}
                       label={`Afficher « ${lien.titre} »`}
-                      onChange={actif => onChange(liens.map(l => (l.id === lien.id ? { ...l, actif } : l)))}
+                      onChange={actif =>
+                        onChange(actuels => actuels.map(l => (l.id === lien.id ? { ...l, actif } : l)))
+                      }
                     />
                   </span>
                 </div>
