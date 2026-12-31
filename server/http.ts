@@ -93,7 +93,7 @@ export function servirFichier(req: IncomingMessage, fichier: Fichier, chemin: st
  * être modifié par un script ; absent (curl, vieux navigateur), la requête passe.
  */
 export const memeOrigine = (req: IncomingMessage) =>
-  ['same-origin', undefined].includes(req.headers['sec-fetch-site'] as string | undefined);
+  [undefined, 'same-origin'].includes(req.headers['sec-fetch-site']);
 
 type Traiter = (req: IncomingMessage, chemin: string) => Reponse | Promise<Reponse>;
 

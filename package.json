@@ -9,8 +9,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "vite --mode publique",
-    "dev:admin": "vite --mode admin",
+    "dev": "vite --mode admin",
     "serveur": "LIENS_UTILISATEUR_DEV=dev DONNEES=donnees node server/serveur.ts",
     "build": "vite build --mode publique && vite build --mode admin",
     "typecheck": "tsc --noEmit",

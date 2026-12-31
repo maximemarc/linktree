@@ -1,0 +1,45 @@
+/* La feuille du design system et la police sont importées avant ce fichier (voir racine.ts). */
+@import 'tailwindcss' source('..');
+
+/* Tailwind ne connaît que les jetons du design system : « gap-13 » vaut --space-13, et une valeur
+   hors de la suite, ou une couleur en dur, n'existe pas. */
+@theme inline {
+  --spacing-*: initial;
+  --spacing-0: 0px;
+  --spacing-3: var(--space-3);
+  --spacing-5: var(--space-5);
+  --spacing-8: var(--space-8);
+  --spacing-13: var(--space-13);
+  --spacing-21: var(--space-21);
+  --spacing-34: var(--space-34);
+  --spacing-55: var(--space-55);
+  --spacing-89: var(--space-89);
+
+  --text-*: initial;
+  --text-corps: var(--type-body);
+  --text-corps--line-height: 1.5;
+  --text-titre: var(--type-title);
+  --text-titre--line-height: 1.3;
+
+  --color-*: initial;
+  --color-fond: var(--bg);
+  --color-carte: var(--surface);
+  --color-texte: var(--text);
+  --color-discret: var(--muted);
+  --color-trait: var(--border);
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--type-body);
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  /* La remise à zéro de Tailwind retire la marge automatique qui centre une fenêtre <dialog> ;
+     Modal du design system (3.0.2) compte dessus. */
+  .modal {
+    margin: auto;
+  }
+}

@@ -38,9 +38,8 @@ export function validerPlanification(brut: unknown): Resultat<Planification | nu
   const fin = lire('fin', date, 'Choisissez une date valide.');
   const heureDebut = lire('heureDebut', heure, 'Choisissez une heure valide.');
   const heureFin = lire('heureFin', heure, 'Choisissez une heure valide.');
-  const jours = Array.isArray(o.jours)
-    ? [...new Set(o.jours)].filter(j => Number.isInteger(j) && j >= 0 && j <= 6).sort((a, b) => a - b)
-    : [];
+  const recus: unknown[] = Array.isArray(o.jours) ? o.jours : [];
+  const jours = [0, 1, 2, 3, 4, 5, 6].filter(jour => recus.includes(jour));
   if (debut && fin && fin < debut) erreurs.fin = 'La fin doit suivre le début.';
   if (heureDebut && heureFin && heureFin <= heureDebut)
     erreurs.heureFin = 'L’heure de fin doit suivre l’heure de début, le même jour.';
