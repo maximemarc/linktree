@@ -4,6 +4,20 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+/* ============================================ */
+/* VARIABLES CSS DYNAMIQUES (Thèmes) */
+/* ============================================ */
+
+:root {
+  --color-primary: #8A70FF;
+  --color-secondary: #FF8DC6;
+  --color-accent: #CEFF5D;
+  --color-background: #111111;
+  --color-surface: rgba(255, 255, 255, 0.05);
+  --color-text: #FFFFFF;
+  --color-text-muted: #9CA3AF;
+}
+
 /* Thème Dark (défaut) */
 [data-theme="dark"] {
   color-scheme: dark;
@@ -181,8 +195,10 @@ body {
 }
 
 body {
-  background: #111111;
+  background: var(--color-background, #111111);
+  color: var(--color-text, #FFFFFF);
   overflow-x: hidden;
+  min-height: 100vh;
 }
 
 /* Title gradient */
@@ -260,4 +276,88 @@ body {
 .content-container {
   position: relative;
   z-index: 10;
+}
+
+/* ============================================ */
+/* UTILITAIRES */
+/* ============================================ */
+
+.text-primary-dynamic {
+  color: var(--color-primary);
+}
+
+.bg-primary-dynamic {
+  background-color: var(--color-primary);
+}
+
+.border-primary-dynamic {
+  border-color: var(--color-primary);
+}
+
+.text-secondary-dynamic {
+  color: var(--color-secondary);
+}
+
+.bg-secondary-dynamic {
+  background-color: var(--color-secondary);
+}
+
+.text-accent-dynamic {
+  color: var(--color-accent);
+}
+
+.bg-accent-dynamic {
+  background-color: var(--color-accent);
+}
+
+/* ============================================ */
+/* ACCESSIBILITÉ */
+/* ============================================ */
+
+/* Réduction des animations si demandé */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Focus visible pour navigation au clavier */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Skip link pour accessibilité */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--color-primary);
+  color: white;
+  padding: 8px;
+  text-decoration: none;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+/* ============================================ */
+/* SÉLECTION DE TEXTE */
+/* ============================================ */
+
+::selection {
+  background: var(--color-primary);
+  color: white;
+}
+
+::-moz-selection {
+  background: var(--color-primary);
+  color: white;
 }
