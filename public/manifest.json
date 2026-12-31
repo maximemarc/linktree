@@ -1,6 +1,6 @@
 {
-  "name": "Linktree - Votre page de liens",
-  "short_name": "Linktree",
+  "name": "MediaLink - Votre page de liens",
+  "short_name": "MediaLink",
   "description": "Créez votre page de liens personnalisée",
   "start_url": "/",
   "display": "standalone",

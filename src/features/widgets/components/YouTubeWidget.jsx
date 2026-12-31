@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card } from '../../../shared/ui/Card/Card';
 import { Input } from '../../../shared/ui/Input/Input';
@@ -7,10 +7,18 @@ import { Button } from '../../../shared/ui/Button/Button';
 /**
  * Widget YouTube - Intégration de vidéo
  */
-export const YouTubeWidget = ({ isPreview = false }) => {
-  const [youtubeUrl, setYoutubeUrl] = useState('');
-  const [videoId, setVideoId] = useState('');
+export const YouTubeWidget = ({ isPreview = false, config, onConfigChange }) => {
+  const [youtubeUrl, setYoutubeUrl] = useState(config?.youtubeUrl || '');
+  const [videoId, setVideoId] = useState(config?.videoId || '');
   const [error, setError] = useState('');
+
+  // Synchroniser avec config persistée
+  useEffect(() => {
+    if (config?.videoId && !videoId) {
+      setVideoId(config.videoId);
+      setYoutubeUrl(config.youtubeUrl || '');
+    }
+  }, [config]);
 
   // Extrait l'ID vidéo d'une URL YouTube
   const extractVideoId = (url) => {
@@ -23,7 +31,7 @@ export const YouTubeWidget = ({ isPreview = false }) => {
       const match = url.match(pattern);
       if (match) return match[1];
     }
-    
+
     return null;
   };
 
@@ -32,9 +40,16 @@ export const YouTubeWidget = ({ isPreview = false }) => {
     if (id) {
       setVideoId(id);
       setError('');
+      onConfigChange?.({ youtubeUrl, videoId: id });
     } else {
       setError('URL YouTube invalide');
     }
+  };
+
+  const handleRemove = () => {
+    setVideoId('');
+    setYoutubeUrl('');
+    onConfigChange?.({ youtubeUrl: '', videoId: '' });
   };
 
   if (isPreview) {
@@ -49,7 +64,7 @@ export const YouTubeWidget = ({ isPreview = false }) => {
             </p>
           </div>
         </div>
-        
+
         {!videoId ? (
           <div className="space-y-3">
             <Input
@@ -70,13 +85,12 @@ export const YouTubeWidget = ({ isPreview = false }) => {
                 src={`https://www.youtube.com/embed/${videoId}`}
                 title="YouTube video player"
                 frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 className="w-full h-full"
               />
             </div>
             <button
-              onClick={() => setVideoId('')}
+              onClick={handleRemove}
               className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-white text-xs hover:bg-red-600"
             >
               ×
@@ -88,7 +102,9 @@ export const YouTubeWidget = ({ isPreview = false }) => {
   }
 
   // Mode public
-  return videoId ? (
+  const displayId = videoId || config?.videoId;
+
+  return displayId ? (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -96,11 +112,10 @@ export const YouTubeWidget = ({ isPreview = false }) => {
     >
       <div className="aspect-video rounded-xl overflow-hidden bg-black">
         <iframe
-          src={`https://www.youtube.com/embed/${videoId}`}
+          src={`https://www.youtube.com/embed/${displayId}`}
           title="YouTube video player"
           frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           className="w-full h-full"
         />
       </div>

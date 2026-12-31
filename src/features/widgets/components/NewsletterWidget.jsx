@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '../../../shared/ui/Card/Card';
 import { Input } from '../../../shared/ui/Input/Input';
@@ -7,22 +7,41 @@ import { Button } from '../../../shared/ui/Button/Button';
 /**
  * Widget Newsletter - Formulaire d'inscription
  */
-export const NewsletterWidget = ({ isPreview = false }) => {
-  const [config, setConfig] = useState({
+export const NewsletterWidget = ({ isPreview = false, config: savedConfig, onConfigChange }) => {
+  const defaultConfig = {
     title: 'Newsletter',
     description: 'Abonnez-vous pour recevoir les dernières nouvelles !',
-    buttonText: 'S\'abonner',
-    successMessage: 'Merci pour votre inscription ! 🎉'
-  });
+    buttonText: "S'abonner",
+    successMessage: 'Merci pour votre inscription !'
+  };
+
+  const [config, setConfig] = useState(savedConfig || defaultConfig);
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isConfiguring, setIsConfiguring] = useState(true);
+  const [isConfiguring, setIsConfiguring] = useState(!savedConfig?.title);
+
+  // Synchroniser avec config persistée
+  useEffect(() => {
+    if (savedConfig?.title) {
+      setConfig(savedConfig);
+    }
+  }, [savedConfig]);
+
+  const updateConfig = (updates) => {
+    const newConfig = { ...config, ...updates };
+    setConfig(newConfig);
+    onConfigChange?.(newConfig);
+  };
+
+  const handleFinishConfig = () => {
+    setIsConfiguring(false);
+    onConfigChange?.(config);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (email) {
       setIsSubmitted(true);
-      // Ici vous pourriez intégrer avec une API (Mailchimp, Brevo, etc.)
       setTimeout(() => {
         setEmail('');
         setIsSubmitted(false);
@@ -39,7 +58,7 @@ export const NewsletterWidget = ({ isPreview = false }) => {
             {isConfiguring ? (
               <Input
                 value={config.title}
-                onChange={(e) => setConfig({ ...config, title: e.target.value })}
+                onChange={(e) => updateConfig({ title: e.target.value })}
                 className="text-sm"
               />
             ) : (
@@ -50,25 +69,25 @@ export const NewsletterWidget = ({ isPreview = false }) => {
             )}
           </div>
           <button
-            onClick={() => setIsConfiguring(!isConfiguring)}
+            onClick={() => isConfiguring ? handleFinishConfig() : setIsConfiguring(true)}
             className="text-xs text-[var(--color-text-muted)] hover:text-white"
           >
             {isConfiguring ? '✓' : '⚙️'}
           </button>
         </div>
-        
+
         {isConfiguring ? (
           <div className="space-y-3">
             <textarea
               value={config.description}
-              onChange={(e) => setConfig({ ...config, description: e.target.value })}
+              onChange={(e) => updateConfig({ description: e.target.value })}
               placeholder="Description"
               className="w-full px-3 py-2 rounded-lg bg-white/5 text-sm resize-none"
               rows={2}
             />
             <Input
               value={config.buttonText}
-              onChange={(e) => setConfig({ ...config, buttonText: e.target.value })}
+              onChange={(e) => updateConfig({ buttonText: e.target.value })}
               placeholder="Texte du bouton"
               className="text-sm"
             />
@@ -76,7 +95,7 @@ export const NewsletterWidget = ({ isPreview = false }) => {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             <p className="text-sm text-[var(--color-text-muted)]">{config.description}</p>
-            
+
             <AnimatePresence mode="wait">
               {isSubmitted ? (
                 <motion.div
@@ -116,7 +135,9 @@ export const NewsletterWidget = ({ isPreview = false }) => {
     );
   }
 
-  // Mode public
+  // Mode public — utiliser config persistée
+  const displayConfig = savedConfig?.title ? savedConfig : config;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -124,9 +145,9 @@ export const NewsletterWidget = ({ isPreview = false }) => {
       className="w-full"
     >
       <Card glass>
-        <h4 className="font-semibold mb-2">{config.title}</h4>
-        <p className="text-sm text-[var(--color-text-muted)] mb-4">{config.description}</p>
-        
+        <h4 className="font-semibold mb-2">{displayConfig.title}</h4>
+        <p className="text-sm text-[var(--color-text-muted)] mb-4">{displayConfig.description}</p>
+
         <AnimatePresence mode="wait">
           {isSubmitted ? (
             <motion.div
@@ -135,7 +156,7 @@ export const NewsletterWidget = ({ isPreview = false }) => {
               animate={{ opacity: 1 }}
               className="text-center py-3"
             >
-              <span className="text-green-400">{config.successMessage}</span>
+              <span className="text-green-400">{displayConfig.successMessage}</span>
             </motion.div>
           ) : (
             <motion.form
@@ -154,7 +175,7 @@ export const NewsletterWidget = ({ isPreview = false }) => {
                 className="flex-1"
               />
               <Button type="submit" variant="primary">
-                {config.buttonText}
+                {displayConfig.buttonText}
               </Button>
             </motion.form>
           )}

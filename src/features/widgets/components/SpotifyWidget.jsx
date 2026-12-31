@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card } from '../../../shared/ui/Card/Card';
 import { Input } from '../../../shared/ui/Input/Input';
@@ -7,34 +7,37 @@ import { Button } from '../../../shared/ui/Button/Button';
 /**
  * Widget Spotify - Intégration de playlist ou morceau
  */
-export const SpotifyWidget = ({ isPreview = false }) => {
-  const [spotifyUrl, setSpotifyUrl] = useState('');
-  const [embedUrl, setEmbedUrl] = useState('');
+export const SpotifyWidget = ({ isPreview = false, config, onConfigChange }) => {
+  const [spotifyUrl, setSpotifyUrl] = useState(config?.spotifyUrl || '');
+  const [embedUrl, setEmbedUrl] = useState(config?.embedUrl || '');
   const [error, setError] = useState('');
 
-  // Convertit une URL Spotify en URL d'embed
-  const convertToEmbed = (url) => {
-    // Formats supportés:
-    // https://open.spotify.com/track/...
-    // https://open.spotify.com/playlist/...
-    // https://open.spotify.com/album/...
-    // spotify:track:...
-    
-    const trackMatch = url.match(/track\/([a-zA-Z0-9]+)/);
-    const playlistMatch = url.match(/playlist\/([a-zA-Z0-9]+)/);
-    const albumMatch = url.match(/album\/([a-zA-Z0-9]+)/);
-    const uriMatch = url.match(/spotify:(track|playlist|album):([a-zA-Z0-9]+)/);
+  // Synchroniser avec config persistée
+  useEffect(() => {
+    if (config?.embedUrl && !embedUrl) {
+      setEmbedUrl(config.embedUrl);
+      setSpotifyUrl(config.spotifyUrl || '');
+    }
+  }, [config]);
 
-    if (trackMatch) {
-      return `https://open.spotify.com/embed/track/${trackMatch[1]}?utm_source=generator&theme=0`;
-    } else if (playlistMatch) {
-      return `https://open.spotify.com/embed/playlist/${playlistMatch[1]}?utm_source=generator&theme=0`;
-    } else if (albumMatch) {
-      return `https://open.spotify.com/embed/album/${albumMatch[1]}?utm_source=generator&theme=0`;
-    } else if (uriMatch) {
+  // Convertit une URL Spotify en URL d'embed
+  // Supporte: track, playlist, album, artist, episode, show
+  // Formats: open.spotify.com, open.spotify.com/intl-xx/, spotify:type:id
+  const convertToEmbed = (url) => {
+    const trimmed = url.trim();
+
+    // Format URI: spotify:track:6rqhFgbbKwnb9MLmUQDhG6
+    const uriMatch = trimmed.match(/spotify:(track|playlist|album|artist|episode|show):([a-zA-Z0-9]+)/);
+    if (uriMatch) {
       return `https://open.spotify.com/embed/${uriMatch[1]}/${uriMatch[2]}?utm_source=generator&theme=0`;
     }
-    
+
+    // Format URL: https://open.spotify.com/[intl-xx/]track/ID[?si=...]
+    const urlMatch = trimmed.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(track|playlist|album|artist|episode|show)\/([a-zA-Z0-9]+)/);
+    if (urlMatch) {
+      return `https://open.spotify.com/embed/${urlMatch[1]}/${urlMatch[2]}?utm_source=generator&theme=0`;
+    }
+
     return null;
   };
 
@@ -43,9 +46,16 @@ export const SpotifyWidget = ({ isPreview = false }) => {
     if (embed) {
       setEmbedUrl(embed);
       setError('');
+      onConfigChange?.({ spotifyUrl, embedUrl: embed });
     } else {
       setError('URL Spotify invalide');
     }
+  };
+
+  const handleRemove = () => {
+    setEmbedUrl('');
+    setSpotifyUrl('');
+    onConfigChange?.({ spotifyUrl: '', embedUrl: '' });
   };
 
   if (isPreview) {
@@ -60,7 +70,7 @@ export const SpotifyWidget = ({ isPreview = false }) => {
             </p>
           </div>
         </div>
-        
+
         {!embedUrl ? (
           <div className="space-y-3">
             <Input
@@ -81,13 +91,12 @@ export const SpotifyWidget = ({ isPreview = false }) => {
               width="100%"
               height="152"
               frameBorder="0"
-              allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
               loading="lazy"
               className="rounded-xl"
             />
             <button
-              onClick={() => setEmbedUrl('')}
+              onClick={handleRemove}
               className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-white text-xs hover:bg-red-600"
             >
               ×
@@ -98,19 +107,20 @@ export const SpotifyWidget = ({ isPreview = false }) => {
     );
   }
 
-  // Mode public (affichage simple)
-  return embedUrl ? (
+  // Mode public — utiliser la config persistée
+  const displayUrl = embedUrl || config?.embedUrl;
+
+  return displayUrl ? (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="w-full"
     >
       <iframe
-        src={embedUrl}
+        src={displayUrl}
         width="100%"
         height="152"
         frameBorder="0"
-        allowFullScreen
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
         loading="lazy"
         className="rounded-xl"

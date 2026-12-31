@@ -27,13 +27,14 @@ export const APP_CONFIG = {
     },
     layout: {
       type: 'list',
+      widgetLayout: 'list',
       buttonStyle: 'rounded',
       buttonSize: 'lg',
       showStats: false,
       animations: true
     },
     seo: {
-      title: 'Mon Linktree',
+      title: 'Mon MediaLink',
       description: 'Retrouvez tous mes liens importants ici !',
       image: null,
       favicon: null

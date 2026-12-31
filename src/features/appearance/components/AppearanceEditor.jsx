@@ -3,15 +3,12 @@ import { motion } from 'framer-motion';
 import { useProfile } from '../../../core/hooks/useProfile';
 import { useUserData } from '../../../core/hooks/useUserData';
 import { useAuth } from '../../../core/context/AuthContext';
-import { useTheme } from '../../../core/context/ThemeContext';
-import { useGamification, XP_REWARDS } from '../../../core/hooks/useGamification';
+import { useGamification } from '../../../core/hooks/useGamification';
 import { Card } from '../../../shared/ui/Card/Card';
-import { Button } from '../../../shared/ui/Button/Button';
 import { ThemeSelector } from './ThemeSelector';
 import { LayoutSelector } from './LayoutSelector';
 import { BackgroundPicker } from './BackgroundPicker';
 import { CustomThemeEditor } from './CustomThemeEditor';
-import { LivePreview } from './LivePreview';
 import { CSSEditor } from '../../css-editor/components/CSSEditor';
 import { XpNotification } from '../../gamification/components/XpNotification';
 import { SUCCESS_MESSAGES } from '../../../core/utils/constants';
@@ -21,9 +18,8 @@ import { SUCCESS_MESSAGES } from '../../../core/utils/constants';
  */
 export const AppearanceEditor = () => {
   const { profile, updateTheme, updateLayout } = useProfile();
-  const { currentUser, getPublicUrl } = useAuth();
-  const { showPreview, enableThemePreview, disableThemePreview } = useTheme();
-  const { addThemeTried, awardXP, awardXPOnce } = useGamification();
+  const { currentUser } = useAuth();
+  const { addThemeTried } = useGamification();
   const { updateUserProfile } = useUserData(currentUser?.linkSlug);
   
   const [activeSection, setActiveSection] = useState('theme');
@@ -45,27 +41,16 @@ export const AppearanceEditor = () => {
       updateUserProfile(null, { theme: updatedTheme });
     }
     
-    // Si on change de preset de thème, donner de l'XP
+    // Si on change de preset de thème, donner de l'XP (une fois par thème unique)
     if (newPreset && newPreset !== oldPreset) {
       const themeResult = addThemeTried(newPreset);
-      
-      // Donner de l'XP pour le changement de thème
-      const result = awardXP('CHANGE_THEME', `Thème "${newPreset}" découvert 🎨`);
-      if (result.success) {
+
+      // Afficher la notification XP si c'est un nouveau thème
+      if (themeResult.isNew && themeResult.xpGained > 0) {
         setXpNotification({
-          amount: result.amount,
-          reason: result.reason
+          amount: themeResult.xpGained,
+          reason: `Thème "${newPreset}" découvert 🎨`
         });
-      }
-      
-      // XP bonus pour le premier thème
-      if (themeResult.xpGained > 0) {
-        setTimeout(() => {
-          setXpNotification({
-            amount: themeResult.xpGained,
-            reason: 'Premier thème découvert! 🎨'
-          });
-        }, 1500);
       }
     }
     
@@ -263,6 +248,7 @@ export const AppearanceEditor = () => {
             </div>
             <BackgroundPicker
               currentType={profile.theme?.backgroundType || 'particles'}
+              currentValue={profile.theme?.backgroundValue}
               onChange={handleBackgroundChange}
             />
           </Card>
@@ -278,13 +264,6 @@ export const AppearanceEditor = () => {
           </motion.div>
         )}
       </motion.div>
-
-      {/* Aperçu Live avec iframe */}
-      <LivePreview
-        url={getPublicUrl() ? `${window.location.origin}${getPublicUrl()}` : `${window.location.origin}/`}
-        isEnabled={showPreview}
-        onToggle={showPreview ? disableThemePreview : enableThemePreview}
-      />
 
       {/* Notification XP */}
       <XpNotification

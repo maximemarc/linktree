@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { APP_CONFIG } from '../../../core/config/app.config';
 import { Button } from '../../../shared/ui/Button/Button';
@@ -6,9 +6,16 @@ import { Button } from '../../../shared/ui/Button/Button';
 /**
  * Sélecteur de type d'arrière-plan avec aperçus réalistes
  */
-export const BackgroundPicker = ({ currentType, onChange }) => {
-  const [imageUrl, setImageUrl] = useState('');
+export const BackgroundPicker = ({ currentType, currentValue, onChange }) => {
+  const [mediaUrl, setMediaUrl] = useState(currentValue || '');
   const types = Object.entries(APP_CONFIG.backgroundTypes);
+
+  // Sync with parent value
+  useEffect(() => {
+    if (currentValue && currentValue !== mediaUrl) {
+      setMediaUrl(currentValue);
+    }
+  }, [currentValue]);
 
   const getIcon = (type) => {
     switch (type) {
@@ -39,7 +46,7 @@ export const BackgroundPicker = ({ currentType, onChange }) => {
         );
       case 'gradient':
         return (
-          <div 
+          <div
             className="absolute inset-0"
             style={{
               background: 'linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab)',
@@ -77,11 +84,25 @@ export const BackgroundPicker = ({ currentType, onChange }) => {
     }
   };
 
-  const handleClick = (key) => {
+  const handleTypeClick = (key) => {
     if (key !== currentType) {
-      onChange(key);
+      // Clear media URL when switching away from image/video
+      if (key !== 'image' && key !== 'video') {
+        setMediaUrl('');
+        onChange({ backgroundType: key, backgroundValue: null });
+      } else {
+        onChange({ backgroundType: key, backgroundValue: mediaUrl || null });
+      }
     }
   };
+
+  const handleApplyMedia = () => {
+    if (mediaUrl) {
+      onChange({ backgroundType: currentType, backgroundValue: mediaUrl });
+    }
+  };
+
+  const needsMediaUrl = currentType === 'image' || currentType === 'video';
 
   return (
     <div className="space-y-6">
@@ -92,12 +113,12 @@ export const BackgroundPicker = ({ currentType, onChange }) => {
           return (
             <button
               key={key}
-              onClick={() => handleClick(key)}
+              onClick={() => handleTypeClick(key)}
               className={`
                 relative p-4 rounded-2xl overflow-hidden
                 border-2 transition-all duration-200 text-left
-                ${isActive 
-                  ? 'border-green-500 bg-green-500/10 shadow-lg' 
+                ${isActive
+                  ? 'border-green-500 bg-green-500/10 shadow-lg'
                   : 'border-white/10 hover:border-white/30 bg-white/5 hover:bg-white/10'
                 }
               `}
@@ -141,33 +162,81 @@ export const BackgroundPicker = ({ currentType, onChange }) => {
         })}
       </div>
 
-      {/* Options spécifiques pour image */}
+      {/* Options spécifiques pour image/video */}
       <AnimatePresence>
-        {currentType === 'image' && (
+        {needsMediaUrl && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="p-4 rounded-2xl bg-white/5 border border-white/10"
+            className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-4"
           >
-            <label className="block text-sm font-medium mb-2">URL de l'image</label>
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://exemple.com/image.jpg"
-                className="flex-1 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-sm focus:outline-none focus:border-[var(--color-primary)]"
-              />
-              <Button 
-                variant="primary" 
-                size="sm"
-                onClick={() => onChange({ backgroundType: 'image', backgroundValue: imageUrl })}
-                disabled={!imageUrl}
-              >
-                Appliquer
-              </Button>
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                {currentType === 'image' ? "URL de l'image" : 'URL de la vidéo (MP4)'}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={mediaUrl}
+                  onChange={(e) => setMediaUrl(e.target.value)}
+                  placeholder={currentType === 'image'
+                    ? 'https://exemple.com/image.jpg'
+                    : 'https://exemple.com/video.mp4'
+                  }
+                  className="flex-1 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-sm focus:outline-none focus:border-[var(--color-primary)]"
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleApplyMedia}
+                  disabled={!mediaUrl}
+                >
+                  Appliquer
+                </Button>
+              </div>
             </div>
+
+            {/* Preview de l'image/video */}
+            {mediaUrl && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="relative rounded-xl overflow-hidden h-32"
+              >
+                {currentType === 'image' ? (
+                  <img
+                    src={mediaUrl}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="%23333" width="100" height="100"/><text x="50" y="55" text-anchor="middle" fill="%23666" font-size="12">Image non trouvée</text></svg>';
+                    }}
+                  />
+                ) : (
+                  <video
+                    src={mediaUrl}
+                    className="w-full h-full object-cover"
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                <span className="absolute bottom-2 left-2 text-xs text-white/80">
+                  Aperçu
+                </span>
+              </motion.div>
+            )}
+
+            {/* Info */}
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {currentType === 'image'
+                ? 'Utilisez une URL publique (Unsplash, Imgur, etc.). Les images locales ne sont pas supportées.'
+                : 'Utilisez une URL directe vers un fichier MP4. Les vidéos YouTube ne sont pas supportées.'
+              }
+            </p>
           </motion.div>
         )}
       </AnimatePresence>

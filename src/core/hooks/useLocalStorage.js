@@ -14,7 +14,7 @@ export const useLocalStorage = (key, initialValue) => {
     if (typeof window === 'undefined') {
       return initialValue;
     }
-    
+
     try {
       const item = window.localStorage.getItem(key);
       return item ? JSON.parse(item) : initialValue;
@@ -24,34 +24,40 @@ export const useLocalStorage = (key, initialValue) => {
     }
   });
 
-  // Ref pour suivre si la mise à jour vient de ce hook
+  // Refs pour garder setValue stable (pas de re-création à chaque render)
+  const storedValueRef = useRef(storedValue);
   const isUpdating = useRef(false);
   const updateTimeout = useRef(null);
 
-  // Fonction de mise à jour qui persiste dans localStorage
+  // Garder le ref synchronisé avec le state
+  storedValueRef.current = storedValue;
+
+  // Fonction de mise à jour STABLE - ne dépend que de `key`
   const setValue = useCallback((value) => {
     try {
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      
+      const current = storedValueRef.current;
+      const valueToStore = value instanceof Function ? value(current) : value;
+
       // Éviter les mises à jour inutiles
-      if (JSON.stringify(valueToStore) === JSON.stringify(storedValue)) {
+      if (JSON.stringify(valueToStore) === JSON.stringify(current)) {
         return;
       }
-      
+
+      storedValueRef.current = valueToStore;
       setStoredValue(valueToStore);
-      
+
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(key, JSON.stringify(valueToStore));
-        
+
         // Marquer qu'on est en train de mettre à jour
         isUpdating.current = true;
-        
+
         // Dispatcher un événement pour synchroniser les onglets
-        window.dispatchEvent(new StorageEvent('storage', { 
-          key, 
-          newValue: JSON.stringify(valueToStore) 
+        window.dispatchEvent(new StorageEvent('storage', {
+          key,
+          newValue: JSON.stringify(valueToStore)
         }));
-        
+
         // Reset le flag après un délai
         if (updateTimeout.current) {
           clearTimeout(updateTimeout.current);
@@ -63,12 +69,13 @@ export const useLocalStorage = (key, initialValue) => {
     } catch (error) {
       console.error(`Error setting localStorage key "${key}":`, error);
     }
-  }, [key, storedValue]);
+  }, [key]);
 
   // Supprimer la valeur du localStorage
   const removeValue = useCallback(() => {
     try {
       setStoredValue(initialValue);
+      storedValueRef.current = initialValue;
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(key);
       }
@@ -85,11 +92,12 @@ export const useLocalStorage = (key, initialValue) => {
         if (isUpdating.current) {
           return;
         }
-        
+
         try {
           const newValue = JSON.parse(event.newValue);
-          // Vérifier que la valeur est différente avant de mettre à jour
-          if (JSON.stringify(newValue) !== JSON.stringify(storedValue)) {
+          // Comparer via ref pour éviter les closures stale
+          if (JSON.stringify(newValue) !== JSON.stringify(storedValueRef.current)) {
+            storedValueRef.current = newValue;
             setStoredValue(newValue);
           }
         } catch (error) {
@@ -105,7 +113,7 @@ export const useLocalStorage = (key, initialValue) => {
         clearTimeout(updateTimeout.current);
       }
     };
-  }, [key, storedValue]);
+  }, [key]);
 
   return [storedValue, setValue, removeValue];
 };

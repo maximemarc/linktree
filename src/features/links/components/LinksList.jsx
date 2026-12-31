@@ -33,8 +33,9 @@ export const LinksList = ({ links, layout = 'list', onLinkClick, showStats = fal
     cards: 'grid grid-cols-1 md:grid-cols-2 gap-4'
   };
 
-  // Filtre les liens inactifs
-  const activeLinks = links.filter(link => link.isActive);
+  // Filtre les liens explicitement désactivés (isActive: false)
+  // Les liens sans isActive défini sont considérés comme actifs
+  const activeLinks = links.filter(link => link.isActive !== false);
 
   if (activeLinks.length === 0) {
     return (

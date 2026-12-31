@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 
@@ -12,15 +12,17 @@ const ModalOverlay = ({ onClose, children }) => (
     exit={{ opacity: 0 }}
     onClick={onClose}
     className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+    aria-hidden="true"
   >
     {children}
   </motion.div>
 );
 
 /**
- * Contenu du modal
+ * Contenu du modal avec focus trap
  */
-const ModalContent = ({ children, onClose, size = 'md' }) => {
+const ModalContent = ({ children, size = 'md' }) => {
+  const contentRef = useRef(null);
   const sizes = {
     sm: 'max-w-md',
     md: 'max-w-lg',
@@ -29,8 +31,43 @@ const ModalContent = ({ children, onClose, size = 'md' }) => {
     full: 'max-w-full mx-4'
   };
 
+  // Focus trap
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+
+    const focusable = el.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    first?.focus();
+
+    const handleTab = (e) => {
+      if (e.key !== 'Tab') return;
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        }
+      } else {
+        if (document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+
+    el.addEventListener('keydown', handleTab);
+    return () => el.removeEventListener('keydown', handleTab);
+  }, []);
+
   return (
     <motion.div
+      ref={contentRef}
+      role="dialog"
+      aria-modal="true"
       initial={{ opacity: 0, scale: 0.95, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -62,9 +99,10 @@ const ModalHeader = ({ children, onClose }) => (
     {onClose && (
       <button
         onClick={onClose}
-        className="p-2 rounded-lg hover:bg-white/10 transition-colors text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+        aria-label="Fermer"
+        className="p-2 rounded-lg hover:bg-white/10 transition-colors text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>

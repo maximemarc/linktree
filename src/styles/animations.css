@@ -17,8 +17,21 @@
   position: absolute;
   border-radius: 50%;
   filter: blur(100px);
-  opacity: 0.25;
+  opacity: 0.2;
   animation: float 20s infinite ease-in-out;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-orb,
+  .particle,
+  .logo-animated,
+  .animate-shimmer,
+  .animate-gradient,
+  .animate-ping,
+  .animate-float-particle {
+    animation: none !important;
+  }
 }
 
 .orb-1 {
@@ -124,7 +137,7 @@
 }
 
 .logo-animated {
-  animation: pulse 3s infinite, fadeInDown 1s ease-out;
+  animation: pulse 4s infinite ease-in-out, fadeInDown 0.4s ease-out;
 }
 
 /* Fade in animations */
@@ -162,15 +175,15 @@
 }
 
 .fade-in-down {
-  animation: fadeInDown 1s ease-out;
+  animation: fadeInDown 0.4s ease-out;
 }
 
 .fade-in-up {
-  animation: fadeInUp 1s ease-out;
+  animation: fadeInUp 0.4s ease-out;
 }
 
 .slide-in {
-  animation: slideIn 0.6s ease-out;
+  animation: slideIn 0.3s ease-out;
 }
 
 /* Stagger animation delays */

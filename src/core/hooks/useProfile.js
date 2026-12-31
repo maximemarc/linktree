@@ -52,11 +52,23 @@ export const useProfile = () => {
     }));
   }, [setProfile]);
 
-  // Met à jour uniquement la liste des widgets
+  // Met à jour uniquement la liste des widgets actifs
   const updateWidgets = useCallback((widgetsConfig) => {
     setProfile(prev => ({
       ...prev,
       widgets: widgetsConfig,
+      updatedAt: new Date().toISOString()
+    }));
+  }, [setProfile]);
+
+  // Met à jour la config d'un widget spécifique
+  const updateWidgetConfig = useCallback((widgetId, config) => {
+    setProfile(prev => ({
+      ...prev,
+      widgetConfigs: {
+        ...prev.widgetConfigs,
+        [widgetId]: config
+      },
       updatedAt: new Date().toISOString()
     }));
   }, [setProfile]);
@@ -108,6 +120,7 @@ export const useProfile = () => {
     updateLayout,
     updateSEO,
     updateWidgets,
+    updateWidgetConfig,
     incrementViews,
     resetProfile,
     exportProfile,

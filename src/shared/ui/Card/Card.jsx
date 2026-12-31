@@ -12,15 +12,25 @@ export const Card = forwardRef(({
   onClick,
   ...props
 }, ref) => {
+  const isInteractive = hover || clickable || !!onClick;
+
   return (
     <div
       ref={ref}
       onClick={onClick}
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      onKeyDown={isInteractive ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick?.(e);
+        }
+      } : undefined}
       className={`
         rounded-2xl p-6
         ${glass ? 'glass-card' : 'bg-[var(--color-surface)]'}
-        ${hover ? 'transition-all duration-300 cursor-pointer hover:-translate-y-1 hover:shadow-xl' : ''}
-        ${clickable ? 'cursor-pointer' : ''}
+        ${hover ? 'transition-all duration-200 cursor-pointer hover:-translate-y-1 hover:shadow-xl' : ''}
+        ${isInteractive && !hover ? 'cursor-pointer transition-colors duration-200' : ''}
         ${className}
       `}
       {...props}
@@ -56,7 +66,7 @@ Card.Body = function CardBody({ children, className = '' }) {
  */
 Card.Footer = function CardFooter({ children, className = '' }) {
   return (
-    <div className={`mt-4 pt-4 border-t border-white/10 ${className}`}>
+    <div className={`mt-4 pt-4 border-t border-base-content/10 ${className}`}>
       {children}
     </div>
   );

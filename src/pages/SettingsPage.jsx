@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
 import { Button } from '../shared/ui/Button/Button';
 import { Card } from '../shared/ui/Card/Card';
@@ -67,6 +68,10 @@ export const SettingsPage = () => {
 
   return (
     <div className="min-h-screen p-6" style={{ background: 'var(--color-background)' }}>
+      <Helmet>
+        <title>Paramètres - MediaLink</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <motion.div

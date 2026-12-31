@@ -19,11 +19,14 @@ export const useLinks = () => {
   const addLink = useCallback((linkData) => {
     const newLink = {
       id: generateId(),
+      isActive: true,
+      isPinned: false,
+      order: 0,
       ...linkData,
       clicks: 0,
       createdAt: new Date().toISOString()
     };
-    
+
     setLinks(prev => [...prev, newLink]);
     return newLink.id;
   }, [setLinks]);

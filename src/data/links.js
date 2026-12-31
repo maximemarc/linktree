@@ -5,7 +5,7 @@ export const links = [
     url: "https://wydapp.fr",
     icon: `<div className="relative">
               <div className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent animate-gradient bg-300%">
-                WYD
+                MediaLink
               </div>
               <Sparkles className="absolute -top-1 -right-1 w-3 h-3 sm:w-4 sm:h-4 text-accent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>`,
@@ -37,5 +37,5 @@ export const links = [
   },
 ];
 
-// Description de WYD
-export const description = `WYD est un réseau social éthique qui réinvente l'économie de l'attention : chaque action vous rapporte des points convertibles en avantages. Interface simple, gamifiée et transparente, sans algorithmes toxiques. Vie privée par conception, publicité 100% opt-in et communautés personnalisées.`;
+// Description de MediaLink
+export const description = `MediaLink est un réseau social éthique qui réinvente l'économie de l'attention : chaque action vous rapporte des points convertibles en avantages. Interface simple, gamifiée et transparente, sans algorithmes toxiques. Vie privée par conception, publicité 100% opt-in et communautés personnalisées.`;

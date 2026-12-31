@@ -152,8 +152,8 @@ const getWeatherData = async (city) => {
 /**
  * Widget Météo complet avec géolocalisation et prévisions
  */
-export const WeatherWidget = ({ isPreview = false }) => {
-  const [config, setConfig] = useState({
+export const WeatherWidget = ({ isPreview = false, config: savedConfig, onConfigChange }) => {
+  const [config, setConfig] = useState(savedConfig || {
     location: '',
     useGeolocation: true,
     units: 'metric',
@@ -165,6 +165,22 @@ export const WeatherWidget = ({ isPreview = false }) => {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Synchroniser avec config persistée
+  useEffect(() => {
+    if (savedConfig?.location && !config.location) {
+      setConfig(savedConfig);
+    }
+  }, [savedConfig]);
+
+  // Persister les changements de config
+  const updateConfig = useCallback((updater) => {
+    setConfig(prev => {
+      const newConfig = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+      onConfigChange?.(newConfig);
+      return newConfig;
+    });
+  }, [onConfigChange]);
 
   const fetchWeather = useCallback(async (location) => {
     if (!location) return;
@@ -190,11 +206,11 @@ export const WeatherWidget = ({ isPreview = false }) => {
           (position) => {
             // En production, faire du reverse geocoding ici
             // Pour l'instant, on utilise une ville par défaut
-            setConfig(prev => ({ ...prev, location: 'Paris' }));
+            updateConfig(prev => ({ ...prev, location: 'Paris' }));
             fetchWeather('Paris');
           },
           () => {
-            setConfig(prev => ({ ...prev, location: 'Paris' }));
+            updateConfig(prev => ({ ...prev, location: 'Paris' }));
             fetchWeather('Paris');
           }
         );
@@ -241,7 +257,7 @@ export const WeatherWidget = ({ isPreview = false }) => {
         <div className="space-y-3">
           <div className="flex gap-2">
             <button
-              onClick={() => setConfig(prev => ({ ...prev, useGeolocation: true, location: '' }))}
+              onClick={() => updateConfig(prev => ({ ...prev, useGeolocation: true, location: '' }))}
               className={`flex-1 py-2 px-3 rounded-lg text-sm transition-colors ${
                 config.useGeolocation ? 'bg-[var(--color-primary)] text-white' : 'bg-white/10'
               }`}
@@ -249,7 +265,7 @@ export const WeatherWidget = ({ isPreview = false }) => {
               📍 Auto (géoloc)
             </button>
             <button
-              onClick={() => setConfig(prev => ({ ...prev, useGeolocation: false }))}
+              onClick={() => updateConfig(prev => ({ ...prev, useGeolocation: false }))}
               className={`flex-1 py-2 px-3 rounded-lg text-sm transition-colors ${
                 !config.useGeolocation ? 'bg-[var(--color-primary)] text-white' : 'bg-white/10'
               }`}
@@ -262,7 +278,7 @@ export const WeatherWidget = ({ isPreview = false }) => {
             <Input
               placeholder="Nom de la ville (ex: Paris)"
               value={config.location}
-              onChange={(e) => setConfig(prev => ({ ...prev, location: e.target.value }))}
+              onChange={(e) => updateConfig(prev => ({ ...prev, location: e.target.value }))}
               helper="Essayez: Paris, Lyon, Marseille, Bordeaux, Lille"
               fullWidth
             />
@@ -271,21 +287,21 @@ export const WeatherWidget = ({ isPreview = false }) => {
           <div className="grid grid-cols-2 gap-2">
             <select
               value={config.display}
-              onChange={(e) => setConfig(prev => ({ ...prev, display: e.target.value }))}
+              onChange={(e) => updateConfig(prev => ({ ...prev, display: e.target.value }))}
               className="bg-white/10 rounded-lg px-3 py-2 text-sm"
             >
-              <option value="full">Complet</option>
-              <option value="compact">Compact</option>
-              <option value="minimal">Minimal</option>
+              <option value="full" className="bg-base-100 text-base-content">Complet</option>
+              <option value="compact" className="bg-base-100 text-base-content">Compact</option>
+              <option value="minimal" className="bg-base-100 text-base-content">Minimal</option>
             </select>
             <select
               value={config.days}
-              onChange={(e) => setConfig(prev => ({ ...prev, days: Number(e.target.value) }))}
+              onChange={(e) => updateConfig(prev => ({ ...prev, days: Number(e.target.value) }))}
               className="bg-white/10 rounded-lg px-3 py-2 text-sm"
             >
-              <option value={3}>3 jours</option>
-              <option value={5}>5 jours</option>
-              <option value={7}>7 jours</option>
+              <option value={3} className="bg-base-100 text-base-content">3 jours</option>
+              <option value={5} className="bg-base-100 text-base-content">5 jours</option>
+              <option value={7} className="bg-base-100 text-base-content">7 jours</option>
             </select>
           </div>
 
@@ -293,7 +309,7 @@ export const WeatherWidget = ({ isPreview = false }) => {
             <input
               type="checkbox"
               checked={config.showDetails}
-              onChange={(e) => setConfig(prev => ({ ...prev, showDetails: e.target.checked }))}
+              onChange={(e) => updateConfig(prev => ({ ...prev, showDetails: e.target.checked }))}
               className="rounded"
             />
             <span className="text-sm">Afficher les détails (humidité, vent...)</span>
@@ -303,7 +319,7 @@ export const WeatherWidget = ({ isPreview = false }) => {
             <input
               type="checkbox"
               checked={config.autoTheme}
-              onChange={(e) => setConfig(prev => ({ ...prev, autoTheme: e.target.checked }))}
+              onChange={(e) => updateConfig(prev => ({ ...prev, autoTheme: e.target.checked }))}
               className="rounded"
             />
             <span className="text-sm">Thème adapté à la météo</span>

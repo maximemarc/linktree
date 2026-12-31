@@ -21,25 +21,25 @@ const XP_LEVELS = [
 /**
  * Récompenses d'XP pour différentes actions
  * ONE_TIME: Une seule fois par utilisateur
- * RECURRING: Peut être gagné plusieurs fois
+ * PER_ITEM: Une fois par item unique (ex: par thème, par lien)
  */
 export const XP_REWARDS = {
-  // Actions ONE_TIME - une seule fois
+  // Actions ONE_TIME - une seule fois jamais
   FIRST_LINK: { amount: 20, type: 'ONE_TIME', key: 'first_link_created' },
   COMPLETE_PROFILE: { amount: 50, type: 'ONE_TIME', key: 'profile_completed' },
   FIRST_THEME: { amount: 25, type: 'ONE_TIME', key: 'first_theme_changed' },
   FIRST_WIDGET: { amount: 30, type: 'ONE_TIME', key: 'first_widget_added' },
   FIRST_CSS: { amount: 50, type: 'ONE_TIME', key: 'first_css_used' },
   SHARE_PROFILE: { amount: 20, type: 'ONE_TIME', key: 'profile_shared' },
-  
-  // Actions RÉCURRENTES - peuvent être gagnées plusieurs fois
-  ADD_LINK: { amount: 10, type: 'RECURRING' },
-  DELETE_LINK: { amount: 5, type: 'RECURRING' },
-  UPDATE_PROFILE: { amount: 15, type: 'RECURRING' },
-  CHANGE_THEME: { amount: 25, type: 'RECURRING' },
-  ADD_WIDGET: { amount: 30, type: 'RECURRING' },
-  DAILY_LOGIN: { amount: 10, type: 'RECURRING' },
-  
+
+  // Actions PER_ITEM - une fois par item unique
+  ADD_LINK: { amount: 10, type: 'PER_ITEM', prefix: 'link_created_' },
+  ADD_WIDGET: { amount: 15, type: 'PER_ITEM', prefix: 'widget_added_' },
+  CHANGE_THEME: { amount: 15, type: 'PER_ITEM', prefix: 'theme_tried_' },
+
+  // Actions quotidiennes
+  DAILY_LOGIN: { amount: 10, type: 'DAILY', key: 'daily_login' },
+
   // Bonus basés sur les stats (vérifiés automatiquement)
   REACH_100_VIEWS: { amount: 50, type: 'ONE_TIME', key: 'reach_100_views' },
   REACH_1000_VIEWS: { amount: 100, type: 'ONE_TIME', key: 'reach_1000_views' },
@@ -57,7 +57,7 @@ export const ALL_BADGES = [
   { id: 'five_links', name: 'Collectionneur', icon: '📦', desc: 'Avoir 5 liens', rarity: 'common', xpReward: 30 },
   { id: 'ten_links', name: 'Architecte', icon: '🔗', desc: 'Avoir 10 liens', rarity: 'silver', xpReward: 50 },
   { id: 'theme_explorer', name: 'Artiste', icon: '🎨', desc: 'Essayer 3 thèmes différents', rarity: 'common', xpReward: 25 },
-  { id: 'theme_master', name: 'Styliste', icon: '✨', desc: 'Essayer 10 thèmes', rarity: 'silver', xpReward: 75 },
+  { id: 'theme_master', name: 'Styliste', icon: '✨', desc: 'Essayer tous les thèmes', rarity: 'silver', xpReward: 75 },
   { id: 'hundred_views', name: 'Cible Atteinte', icon: '🎯', desc: 'Atteindre 100 vues', rarity: 'silver', xpReward: 50 },
   { id: 'thousand_views', name: 'Viral', icon: '🚀', desc: 'Atteindre 1 000 vues', rarity: 'gold', xpReward: 100 },
   { id: 'tenthousand_views', name: 'Célébrité', icon: '⭐', desc: 'Atteindre 10 000 vues', rarity: 'gold', xpReward: 500 },
@@ -76,29 +76,26 @@ export const ALL_BADGES = [
 /**
  * Hook de gamification complet
  * Gère XP, niveaux, badges et streaks
- * 
- * NOUVEAU: Système de tracking des actions pour éviter les doublons d'XP
  */
 export const useGamification = () => {
-  // Ref pour éviter les checks multiples de connexion quotidienne
   const dailyCheckDone = useRef(false);
-  
+
   const [profile, setProfile] = useLocalStorage(STORAGE_KEYS.GAMIFICATION, {
     xp: 0,
     level: 1,
     title: 'Débutant',
     unlockedBadges: [],
-    streaks: { 
-      daily: 0, 
+    streaks: {
+      daily: 0,
       lastLogin: null,
-      longestStreak: 0 
+      longestStreak: 0
     },
     themesTried: [],
-    // NOUVEAU: Tracking des actions pour éviter les doublons
     completedActions: {},
     stats: {
       totalLinksCreated: 0,
       totalThemesTried: 0,
+      totalWidgetsAdded: 0,
       loginCount: 0,
     }
   });
@@ -130,24 +127,6 @@ export const useGamification = () => {
   }, [currentLevelData, profile.xp]);
 
   /**
-   * Ajoute de l'XP (fonction de base)
-   * @private - Utiliser awardXP ou awardXPOnce à la place
-   */
-  const addXP = useCallback((amount, reason = '') => {
-    setProfile(prev => {
-      const newXP = prev.xp + amount;
-      const newLevelData = XP_LEVELS.findLast(l => newXP >= l.xp) || XP_LEVELS[0];
-      
-      return {
-        ...prev,
-        xp: newXP,
-        level: newLevelData.level,
-        title: newLevelData.title,
-      };
-    });
-  }, [setProfile]);
-
-  /**
    * Vérifie si une action a déjà été complétée
    */
   const hasCompletedAction = useCallback((actionKey) => {
@@ -155,108 +134,108 @@ export const useGamification = () => {
   }, [profile.completedActions]);
 
   /**
-   * Marque une action comme complétée
+   * Ajoute de l'XP et met à jour le niveau (fonction de base interne)
    */
-  const markActionCompleted = useCallback((actionKey) => {
-    setProfile(prev => ({
-      ...prev,
-      completedActions: {
-        ...prev.completedActions,
-        [actionKey]: true
+  const addXPInternal = useCallback((amount, actionKey = null) => {
+    setProfile(prev => {
+      // Si actionKey fourni, vérifier si déjà fait
+      if (actionKey && prev.completedActions?.[actionKey]) {
+        return prev; // Pas de changement
       }
-    }));
+
+      const newXP = prev.xp + amount;
+      const newLevelData = XP_LEVELS.findLast(l => newXP >= l.xp) || XP_LEVELS[0];
+
+      return {
+        ...prev,
+        xp: newXP,
+        level: newLevelData.level,
+        title: newLevelData.title,
+        completedActions: actionKey
+          ? { ...prev.completedActions, [actionKey]: true }
+          : prev.completedActions,
+      };
+    });
   }, [setProfile]);
 
   /**
-   * Attribue de l'XP une seule fois par action
+   * Attribue de l'XP pour une action (gère tous les types)
    * @param {string} rewardKey - Clé de XP_REWARDS
-   * @param {string} reason - Raison affichée à l'utilisateur
-   * @returns {Object} - { success: boolean, amount: number, reason: string, alreadyAwarded: boolean }
+   * @param {string} itemId - ID unique pour les actions PER_ITEM (optionnel)
+   * @returns {Object} - { success, amount, alreadyAwarded }
    */
-  const awardXPOnce = useCallback((rewardKey, reason) => {
+  const awardXP = useCallback((rewardKey, itemId = null) => {
     const reward = XP_REWARDS[rewardKey];
     if (!reward) {
       console.warn(`[Gamification] Récompense inconnue: ${rewardKey}`);
-      return { success: false, amount: 0, reason: '', alreadyAwarded: false };
+      return { success: false, amount: 0, alreadyAwarded: false };
     }
 
-    // Si c'est une action récurrente, utiliser addXP directement
-    if (reward.type === 'RECURRING') {
-      addXP(reward.amount, reason || rewardKey);
-      return { success: true, amount: reward.amount, reason: reason || rewardKey, alreadyAwarded: false };
+    let actionKey;
+
+    switch (reward.type) {
+      case 'ONE_TIME':
+        actionKey = reward.key;
+        break;
+      case 'PER_ITEM':
+        if (!itemId) {
+          console.warn(`[Gamification] itemId requis pour ${rewardKey}`);
+          return { success: false, amount: 0, alreadyAwarded: false };
+        }
+        actionKey = `${reward.prefix}${itemId}`;
+        break;
+      case 'DAILY': {
+        const today = new Date().toDateString();
+        actionKey = `${reward.key}_${today}`;
+        break;
+      }
+      default:
+        actionKey = `${rewardKey}_${Date.now()}`;
     }
 
-    // Pour les actions ONE_TIME, vérifier si déjà faite
-    const actionKey = reward.key || rewardKey;
+    // Vérifier si déjà fait
     if (hasCompletedAction(actionKey)) {
-      return { success: false, amount: 0, reason: '', alreadyAwarded: true };
+      return { success: false, amount: 0, alreadyAwarded: true };
     }
 
-    // Attribuer l'XP et marquer comme complétée
-    addXP(reward.amount, reason || rewardKey);
-    markActionCompleted(actionKey);
+    // Attribuer l'XP
+    addXPInternal(reward.amount, actionKey);
 
-    return { success: true, amount: reward.amount, reason: reason || rewardKey, alreadyAwarded: false };
-  }, [addXP, hasCompletedAction, markActionCompleted]);
+    return { success: true, amount: reward.amount, alreadyAwarded: false };
+  }, [hasCompletedAction, addXPInternal]);
 
   /**
-   * Attribue de l'XP (pour actions récurrentes)
-   * @param {string} rewardKey - Clé de XP_REWARDS
-   * @param {string} reason - Raison affichée
+   * Alias pour la rétrocompatibilité
    */
-  const awardXP = useCallback((rewardKey, reason) => {
-    const reward = XP_REWARDS[rewardKey];
-    if (!reward) return { success: false, amount: 0 };
-
-    addXP(reward.amount, reason || rewardKey);
-    return { success: true, amount: reward.amount };
-  }, [addXP]);
+  const awardXPOnce = awardXP;
 
   /**
    * Vérifie et met à jour la streak quotidienne
-   * N'exécute qu'une seule fois par jour grâce à la ref
    */
   const checkDailyLogin = useCallback(() => {
-    // Éviter les exécutions multiples
     if (dailyCheckDone.current) {
       return { isNewDay: false, streak: profile.streaks?.daily || 0, alreadyChecked: true };
     }
-    
+
     const today = new Date().toDateString();
     const lastLogin = profile.streaks?.lastLogin;
-    
-    // Déjà connecté aujourd'hui (dans les données)
+
     if (lastLogin === today) {
       dailyCheckDone.current = true;
       return { isNewDay: false, streak: profile.streaks?.daily || 0 };
     }
-    
-    // Marquer comme exécuté pour éviter les doublons
+
     dailyCheckDone.current = true;
 
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    
+
     const currentStreak = profile.streaks?.daily || 0;
     const longestStreak = profile.streaks?.longestStreak || 0;
     const isConsecutive = lastLogin === yesterday.toDateString();
     const newStreak = isConsecutive ? currentStreak + 1 : 1;
-    
-    // Bonus de streak (one-time par palier)
-    let streakBonus = 0;
-    let streakBonusKey = null;
-    
-    if (newStreak >= 30 && !hasCompletedAction('streak_30_days')) {
-      streakBonus = XP_REWARDS.STREAK_30_DAYS.amount;
-      streakBonusKey = 'streak_30_days';
-    } else if (newStreak >= 7 && !hasCompletedAction('streak_7_days')) {
-      streakBonus = XP_REWARDS.STREAK_7_DAYS.amount;
-      streakBonusKey = 'streak_7_days';
-    } else if (newStreak >= 3 && !hasCompletedAction('streak_3_days')) {
-      streakBonus = XP_REWARDS.STREAK_3_DAYS.amount;
-      streakBonusKey = 'streak_3_days';
-    }
-    
+
+    // Mettre à jour le profil
     setProfile(prev => ({
       ...prev,
       streaks: {
@@ -270,18 +249,26 @@ export const useGamification = () => {
       }
     }));
 
-    // Donner l'XP de connexion quotidienne (récurrente)
-    addXP(XP_REWARDS.DAILY_LOGIN.amount, 'Connexion quotidienne');
-    
-    // Donner le bonus de streak si applicable (one-time)
-    if (streakBonus > 0) {
-      addXP(streakBonus, `Bonus série de ${newStreak} jours!`);
-      markActionCompleted(streakBonusKey);
+    // XP quotidienne
+    const dailyResult = awardXP('DAILY_LOGIN', today);
+
+    // Bonus de streak (one-time par palier)
+    let streakBonus = null;
+    if (newStreak >= 30) {
+      streakBonus = awardXP('STREAK_30_DAYS');
+    } else if (newStreak >= 7) {
+      streakBonus = awardXP('STREAK_7_DAYS');
+    } else if (newStreak >= 3) {
+      streakBonus = awardXP('STREAK_3_DAYS');
     }
 
-    return { isNewDay: true, streak: newStreak, streakBonus };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.streaks?.lastLogin, profile.streaks?.daily, profile.streaks?.longestStreak, profile.completedActions, addXP, hasCompletedAction, markActionCompleted, setProfile]);
+    return {
+      isNewDay: true,
+      streak: newStreak,
+      xpAwarded: dailyResult.amount,
+      streakBonus: streakBonus?.success ? streakBonus.amount : 0
+    };
+  }, [profile.streaks, setProfile, awardXP]);
 
   /**
    * Débloque un badge si pas déjà débloqué
@@ -299,18 +286,18 @@ export const useGamification = () => {
       unlockedBadges: [...prev.unlockedBadges, badgeId],
     }));
 
-    // Donner l'XP du badge (one-time par nature)
-    addXP(badge.xpReward, `Badge débloqué: ${badge.name}`);
+    // XP du badge (automatiquement one-time car le badge ne peut être débloqué qu'une fois)
+    addXPInternal(badge.xpReward, `badge_${badgeId}`);
 
     return { unlocked: true, badge, xpReward: badge.xpReward };
-  }, [profile.unlockedBadges, addXP, setProfile]);
+  }, [profile.unlockedBadges, addXPInternal, setProfile]);
 
   /**
    * Vérifie si les conditions des badges sont remplies
    */
   const checkBadgeConditions = useCallback((conditions) => {
     const unlocked = [];
-    
+
     if (conditions.linkCount >= 1 && !profile.unlockedBadges.includes('first_link')) {
       unlocked.push(unlockBadge('first_link'));
     }
@@ -344,35 +331,17 @@ export const useGamification = () => {
 
   /**
    * Ajoute un thème à la liste des thèmes essayés
-   * Retourne si c'est un nouveau thème et l'XP gagnée
    */
   const addThemeTried = useCallback((themeId) => {
-    // Calculer le résultat avant de mettre à jour le state
     const currentThemes = profile.themesTried || [];
-    
+
     if (currentThemes.includes(themeId)) {
       return { isNew: false, xpGained: 0, totalThemes: currentThemes.length };
     }
-    
+
     const newThemes = [...currentThemes, themeId];
     const newTotal = newThemes.length;
-    
-    // Vérifier les badges de thème
-    if (newTotal >= 3 && !profile.unlockedBadges?.includes('theme_explorer')) {
-      setTimeout(() => unlockBadge('theme_explorer'), 0);
-    }
-    if (newTotal >= 10 && !profile.unlockedBadges?.includes('theme_master')) {
-      setTimeout(() => unlockBadge('theme_master'), 0);
-    }
-    
-    // XP pour le premier thème uniquement
-    let xpGained = 0;
-    if (newTotal === 1 && !profile.completedActions?.first_theme_changed) {
-      xpGained = XP_REWARDS.FIRST_THEME.amount;
-      addXP(xpGained, 'Premier thème découvert!');
-      markActionCompleted('first_theme_changed');
-    }
-    
+
     // Mettre à jour le state
     setProfile(prev => ({
       ...prev,
@@ -382,58 +351,91 @@ export const useGamification = () => {
         totalThemesTried: newTotal
       }
     }));
-    
-    return { isNew: true, xpGained, totalThemes: newTotal };
-  }, [profile.themesTried, profile.unlockedBadges, profile.completedActions, setProfile, unlockBadge, addXP, markActionCompleted]);
+
+    // XP pour ce thème spécifique (PER_ITEM)
+    const xpResult = awardXP('CHANGE_THEME', themeId);
+
+    // Vérifier les badges de thème
+    if (newTotal >= 3 && !profile.unlockedBadges?.includes('theme_explorer')) {
+      setTimeout(() => unlockBadge('theme_explorer'), 100);
+    }
+    if (newTotal >= 6 && !profile.unlockedBadges?.includes('theme_master')) {
+      setTimeout(() => unlockBadge('theme_master'), 100);
+    }
+
+    return { isNew: true, xpGained: xpResult.amount, totalThemes: newTotal };
+  }, [profile.themesTried, profile.unlockedBadges, setProfile, awardXP, unlockBadge]);
 
   /**
-   * Incrémente le compteur de liens créés
-   * Attribue l'XP pour le premier lien si applicable
+   * Ajoute un lien et attribue l'XP
    */
-  const incrementLinksCreated = useCallback(() => {
-    setProfile(prev => {
-      const newCount = (prev.stats?.totalLinksCreated || 0) + 1;
-      
-      // XP pour le premier lien
-      if (newCount === 1 && !prev.completedActions?.first_link_created) {
-        addXP(XP_REWARDS.FIRST_LINK.amount, 'Premier lien créé!');
-        markActionCompleted('first_link_created');
+  const onLinkCreated = useCallback((linkId) => {
+    setProfile(prev => ({
+      ...prev,
+      stats: {
+        ...prev.stats,
+        totalLinksCreated: (prev.stats?.totalLinksCreated || 0) + 1
       }
-      
-      return {
-        ...prev,
-        stats: {
-          ...prev.stats,
-          totalLinksCreated: newCount
-        }
-      };
-    });
-  }, [setProfile, addXP, markActionCompleted]);
+    }));
+
+    // XP pour ce lien spécifique
+    const xpResult = awardXP('ADD_LINK', linkId);
+
+    // Premier lien bonus
+    if (!hasCompletedAction('first_link_created')) {
+      awardXP('FIRST_LINK');
+    }
+
+    return xpResult;
+  }, [setProfile, awardXP, hasCompletedAction]);
 
   /**
-   * Vérifie et attribue l'XP pour les vues (appelé périodiquement)
+   * Ajoute un widget et attribue l'XP
+   */
+  const onWidgetAdded = useCallback((widgetType) => {
+    const widgetId = `${widgetType}_${Date.now()}`;
+
+    setProfile(prev => ({
+      ...prev,
+      stats: {
+        ...prev.stats,
+        totalWidgetsAdded: (prev.stats?.totalWidgetsAdded || 0) + 1
+      }
+    }));
+
+    // XP pour ce widget
+    const xpResult = awardXP('ADD_WIDGET', widgetId);
+
+    // Premier widget bonus
+    if (!hasCompletedAction('first_widget_added')) {
+      awardXP('FIRST_WIDGET');
+      setTimeout(() => unlockBadge('add_widget'), 100);
+    }
+
+    return xpResult;
+  }, [setProfile, awardXP, hasCompletedAction, unlockBadge]);
+
+  /**
+   * Vérifie et attribue l'XP pour les vues
    */
   const checkViewsMilestones = useCallback((views) => {
     const awarded = [];
-    
-    if (views >= 100 && !hasCompletedAction('reach_100_views')) {
-      addXP(XP_REWARDS.REACH_100_VIEWS.amount, '100 vues atteintes!');
-      markActionCompleted('reach_100_views');
-      awarded.push({ milestone: 100, xp: XP_REWARDS.REACH_100_VIEWS.amount });
+
+    if (views >= 100) {
+      const result = awardXP('REACH_100_VIEWS');
+      if (result.success) awarded.push({ milestone: 100, xp: result.amount });
     }
-    if (views >= 1000 && !hasCompletedAction('reach_1000_views')) {
-      addXP(XP_REWARDS.REACH_1000_VIEWS.amount, '1 000 vues atteintes!');
-      markActionCompleted('reach_1000_views');
-      awarded.push({ milestone: 1000, xp: XP_REWARDS.REACH_1000_VIEWS.amount });
+    if (views >= 1000) {
+      const result = awardXP('REACH_1000_VIEWS');
+      if (result.success) awarded.push({ milestone: 1000, xp: result.amount });
     }
-    if (views >= 10000 && !hasCompletedAction('reach_10000_views')) {
-      addXP(XP_REWARDS.REACH_10000_VIEWS.amount, '10 000 vues atteintes!');
-      markActionCompleted('reach_10000_views');
-      awarded.push({ milestone: 10000, xp: XP_REWARDS.REACH_10000_VIEWS.amount });
+    if (views >= 10000) {
+      const result = awardXP('REACH_10000_VIEWS');
+      if (result.success) awarded.push({ milestone: 10000, xp: result.amount });
     }
-    
+
     return awarded;
-  }, [addXP, hasCompletedAction, markActionCompleted]);
+  }, [awardXP]);
 
   return {
     // Données
@@ -448,9 +450,8 @@ export const useGamification = () => {
     stats: profile.stats,
     themesTried: profile.themesTried,
     completedActions: profile.completedActions,
-    
+
     // Actions
-    addXP,
     awardXP,
     awardXPOnce,
     hasCompletedAction,
@@ -458,7 +459,12 @@ export const useGamification = () => {
     unlockBadge,
     checkBadgeConditions,
     addThemeTried,
-    incrementLinksCreated,
+    onLinkCreated,
+    onWidgetAdded,
     checkViewsMilestones,
+
+    // Deprecated - pour rétrocompatibilité
+    addXP: addXPInternal,
+    incrementLinksCreated: onLinkCreated,
   };
 };

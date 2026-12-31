@@ -26,7 +26,7 @@ export const SEOEditor = () => {
     setTimeout(() => setIsSaved(false), 3000);
   };
 
-  const previewTitle = formData.title || profile.displayName || 'Mon Linktree';
+  const previewTitle = formData.title || profile.displayName || 'Mon MediaLink';
   const previewDescription = formData.description || profile.bio || 'Retrouvez tous mes liens importants !';
 
   return (

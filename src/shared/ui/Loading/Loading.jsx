@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 /**
  * Spinner de chargement simple
  */
-export const Spinner = ({ size = 'md', className = '' }) => {
+export const Spinner = ({ size = 'md', className = '', label = 'Chargement' }) => {
   const sizes = {
     sm: 'w-4 h-4',
     md: 'w-8 h-8',
@@ -12,7 +12,7 @@ export const Spinner = ({ size = 'md', className = '' }) => {
   };
 
   return (
-    <div className={`inline-flex items-center justify-center ${className}`}>
+    <div className={`inline-flex items-center justify-center ${className}`} role="status" aria-label={label}>
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
@@ -23,6 +23,7 @@ export const Spinner = ({ size = 'md', className = '' }) => {
           rounded-full
         `}
       />
+      <span className="sr-only">{label}</span>
     </div>
   );
 };
@@ -31,9 +32,9 @@ export const Spinner = ({ size = 'md', className = '' }) => {
  * Écran de chargement complet
  */
 export const LoadingScreen = ({ message = 'Chargement...' }) => (
-  <div className="fixed inset-0 bg-[var(--color-background)] flex flex-col items-center justify-center z-50">
-    <Spinner size="xl" />
-    <p className="mt-4 text-[var(--color-text-muted)]">{message}</p>
+  <div className="fixed inset-0 bg-[var(--color-background)] flex flex-col items-center justify-center z-50" role="status">
+    <Spinner size="xl" label={message} />
+    <p className="mt-4 text-[var(--color-text-muted)]" aria-hidden="true">{message}</p>
   </div>
 );
 

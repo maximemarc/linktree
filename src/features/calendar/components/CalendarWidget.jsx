@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '../../../shared/ui/Card/Card';
 import { Input } from '../../../shared/ui/Input/Input';
@@ -8,17 +8,17 @@ import { Select } from '../../../shared/ui/Input/Input';
 /**
  * Widget Calendrier - Intégration Calendly, Google Calendar, ou Cal.com
  */
-export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) => {
-  const [localConfig, setLocalConfig] = useState(config || {
+export const CalendarWidget = ({ isPreview = false, config: savedConfig, onConfigChange }) => {
+  const [localConfig, setLocalConfig] = useState(savedConfig || {
     provider: 'calendly',
     url: '',
-    buttonText: '📅 Réserver un créneau',
+    buttonText: 'Réserver un créneau',
     theme: 'auto',
     duration: 30,
     hideDetails: false,
     primaryColor: '#8A70FF',
   });
-  const [showEmbed, setShowEmbed] = useState(false);
+  const [showEmbed, setShowEmbed] = useState(!!savedConfig?.url);
   const [isLoading, setIsLoading] = useState(false);
 
   const providers = [
@@ -50,9 +50,9 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
     if (!url) return '';
 
     switch (provider) {
-      case 'calendly':
+      case 'calendly': {
         // Format: https://calendly.com/username/event-type
-        const calendlyMatch = url.match(/calendly\.com\/([^\/]+)(?:\/(.+))?/);
+        const calendlyMatch = url.match(/calendly\.com\/([^/]+)(?:\/(.+))?/);
         if (calendlyMatch) {
           const username = calendlyMatch[1];
           const eventType = calendlyMatch[2] || '';
@@ -60,6 +60,7 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
           return `https://calendly.com/${username}/${eventType}?embed_type=Inline&hide_event_type_details=${localConfig.hideDetails ? '1' : '0'}&hide_gdpr_banner=1&primary_color=${localConfig.primaryColor.replace('#', '')}&theme=${theme}`;
         }
         return url;
+      }
 
       case 'google':
         // Google Calendar Appointment Schedules
@@ -68,9 +69,9 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
         }
         return url;
 
-      case 'calcom':
+      case 'calcom': {
         // Format: https://cal.com/username/event-type
-        const calcomMatch = url.match(/cal\.com\/([^\/]+)(?:\/(.+))?/);
+        const calcomMatch = url.match(/cal\.com\/([^/]+)(?:\/(.+))?/);
         if (calcomMatch) {
           const username = calcomMatch[1];
           const eventType = calcomMatch[2] || '';
@@ -78,6 +79,7 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
           return `https://cal.com/${username}/${eventType}?embed=inline&theme=${theme}`;
         }
         return url;
+      }
 
       case 'savvycal':
         // SavvyCal intégration
@@ -106,6 +108,14 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
     return url;
   };
 
+  // Synchroniser avec config persistée
+  useEffect(() => {
+    if (savedConfig?.url && !localConfig.url) {
+      setLocalConfig(savedConfig);
+      setShowEmbed(true);
+    }
+  }, [savedConfig]);
+
   const handleConfigUpdate = (updates) => {
     const newConfig = { ...localConfig, ...updates };
     setLocalConfig(newConfig);
@@ -118,6 +128,7 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
     await new Promise(r => setTimeout(r, 500));
     setShowEmbed(true);
     setIsLoading(false);
+    onConfigChange?.(localConfig);
   };
 
   if (isPreview) {
@@ -233,7 +244,10 @@ export const CalendarWidget = ({ isPreview = false, config, onConfigChange }) =>
 
   // Mode public
   const embedUrl = getEmbedUrl(localConfig.url, localConfig.provider);
-  
+
+  // Ne rien afficher si pas d'URL configurée
+  if (!localConfig.url) return null;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}

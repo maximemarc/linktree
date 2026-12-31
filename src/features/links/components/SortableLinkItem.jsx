@@ -2,9 +2,11 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
 import { APP_CONFIG } from '../../../core/config/app.config';
+import { ScheduleBadge, ScheduleIndicator } from './ScheduleEditor';
 
 /**
  * Item de lien sortable (drag & drop)
+ * Affiche le lien avec ses actions et indicateurs (planning, statut, etc.)
  */
 export const SortableLinkItem = ({ 
   link, 
@@ -12,7 +14,8 @@ export const SortableLinkItem = ({
   onDelete, 
   onTogglePin, 
   onToggleActive,
-  onDuplicate 
+  onDuplicate,
+  onSchedule
 }) => {
   const {
     attributes,
@@ -32,6 +35,7 @@ export const SortableLinkItem = ({
 
   const linkType = APP_CONFIG.linkTypes[link.type];
   const linkColor = link.color || linkType?.color || '#6B7280';
+  const hasSchedule = link.schedule && link.schedule.enabled;
 
   return (
     <motion.div
@@ -49,6 +53,7 @@ export const SortableLinkItem = ({
           : 'bg-white/5 opacity-50'
         }
         ${link.isPinned ? 'ring-1 ring-yellow-400/50' : ''}
+        ${hasSchedule ? 'border-l-2 border-l-[var(--color-primary)]' : ''}
       `}
     >
       {/* Handle de drag */}
@@ -64,15 +69,21 @@ export const SortableLinkItem = ({
 
       {/* Icône / Preview couleur */}
       <div 
-        className="w-10 h-10 rounded-lg flex items-center justify-center text-xl flex-shrink-0"
+        className="w-10 h-10 rounded-lg flex items-center justify-center text-xl flex-shrink-0 relative"
         style={{ backgroundColor: `${linkColor}20` }}
       >
         {link.icon}
+        {/* Indicateur de planning */}
+        {hasSchedule && (
+          <div className="absolute -top-1 -right-1">
+            <ScheduleIndicator schedule={link.schedule} />
+          </div>
+        )}
       </div>
 
       {/* Contenu */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <h4 className="font-medium truncate" style={{ color: 'var(--color-text)' }}>
             {link.title}
           </h4>
@@ -86,6 +97,15 @@ export const SortableLinkItem = ({
         <p className="text-sm truncate text-[var(--color-text-muted)]">
           {link.url.replace(/^https?:\/\//, '')}
         </p>
+        
+        {/* Badge de planning */}
+        {hasSchedule && (
+          <div className="mt-2">
+            <ScheduleBadge schedule={link.schedule} />
+          </div>
+        )}
+        
+        {/* Stats de clicks */}
         {link.clicks > 0 && (
           <p className="text-xs text-[var(--color-text-muted)] mt-1">
             {link.clicks} click{link.clicks > 1 ? 's' : ''}
@@ -95,6 +115,21 @@ export const SortableLinkItem = ({
 
       {/* Actions */}
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Planning */}
+        <button
+          onClick={onSchedule}
+          className={`
+            p-2 rounded-lg transition-colors
+            ${hasSchedule 
+              ? 'text-[var(--color-primary)] bg-[var(--color-primary)]/10' 
+              : 'hover:bg-white/10 text-[var(--color-text-muted)]'
+            }
+          `}
+          title={hasSchedule ? 'Modifier la planification' : 'Planifier'}
+        >
+          📅
+        </button>
+
         {/* Toggle active */}
         <button
           onClick={onToggleActive}

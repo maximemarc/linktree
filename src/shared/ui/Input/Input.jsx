@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
@@ -13,12 +13,18 @@ export const Input = forwardRef(({
   fullWidth = false,
   className = '',
   containerClassName = '',
+  id: externalId,
   ...props
 }, ref) => {
+  const generatedId = useId();
+  const inputId = externalId || generatedId;
+  const errorId = `${inputId}-error`;
+  const helperId = `${inputId}-helper`;
+
   return (
     <div className={`${fullWidth ? 'w-full' : ''} ${containerClassName}`}>
       {label && (
-        <label className="block text-sm font-medium text-[var(--color-text)] mb-2">
+        <label htmlFor={inputId} className="block text-sm font-medium text-[var(--color-text)] mb-2">
           {label}
         </label>
       )}
@@ -32,6 +38,9 @@ export const Input = forwardRef(({
         
         <input
           ref={ref}
+          id={inputId}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? errorId : helper ? helperId : undefined}
           className={`
             w-full px-4 py-3 rounded-xl
             bg-white/5 hover:bg-white/[0.07]
@@ -59,6 +68,8 @@ export const Input = forwardRef(({
       <AnimatePresence>
         {error && (
           <motion.p
+            id={errorId}
+            role="alert"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -68,9 +79,9 @@ export const Input = forwardRef(({
           </motion.p>
         )}
       </AnimatePresence>
-      
+
       {helper && !error && (
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <p id={helperId} className="mt-1 text-sm text-[var(--color-text-muted)]">
           {helper}
         </p>
       )}
@@ -91,19 +102,28 @@ export const Textarea = forwardRef(({
   className = '',
   containerClassName = '',
   rows = 4,
+  id: externalId,
   ...props
 }, ref) => {
+  const generatedId = useId();
+  const textareaId = externalId || generatedId;
+  const errorId = `${textareaId}-error`;
+  const helperId = `${textareaId}-helper`;
+
   return (
     <div className={`${fullWidth ? 'w-full' : ''} ${containerClassName}`}>
       {label && (
-        <label className="block text-sm font-medium text-[var(--color-text)] mb-2">
+        <label htmlFor={textareaId} className="block text-sm font-medium text-[var(--color-text)] mb-2">
           {label}
         </label>
       )}
-      
+
       <textarea
         ref={ref}
+        id={textareaId}
         rows={rows}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? errorId : helper ? helperId : undefined}
         className={`
           w-full px-4 py-3 rounded-xl resize-none
           bg-white/5 hover:bg-white/[0.07]
@@ -118,10 +138,12 @@ export const Textarea = forwardRef(({
         `}
         {...props}
       />
-      
+
       <AnimatePresence>
         {error && (
           <motion.p
+            id={errorId}
+            role="alert"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -131,9 +153,9 @@ export const Textarea = forwardRef(({
           </motion.p>
         )}
       </AnimatePresence>
-      
+
       {helper && !error && (
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <p id={helperId} className="mt-1 text-sm text-[var(--color-text-muted)]">
           {helper}
         </p>
       )}
@@ -154,19 +176,28 @@ export const Select = forwardRef(({
   fullWidth = false,
   className = '',
   containerClassName = '',
+  id: externalId,
   ...props
 }, ref) => {
+  const generatedId = useId();
+  const selectId = externalId || generatedId;
+  const errorId = `${selectId}-error`;
+  const helperId = `${selectId}-helper`;
+
   return (
     <div className={`${fullWidth ? 'w-full' : ''} ${containerClassName}`}>
       {label && (
-        <label className="block text-sm font-medium text-[var(--color-text)] mb-2">
+        <label htmlFor={selectId} className="block text-sm font-medium text-[var(--color-text)] mb-2">
           {label}
         </label>
       )}
-      
+
       <div className="relative">
         <select
           ref={ref}
+          id={selectId}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? errorId : helper ? helperId : undefined}
           className={`
             w-full px-4 py-3 rounded-xl
             bg-white/5 hover:bg-white/[0.07]
@@ -182,7 +213,7 @@ export const Select = forwardRef(({
           {...props}
         >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} className="bg-base-100 text-base-content">
             {option.label}
           </option>
         ))}
@@ -198,6 +229,8 @@ export const Select = forwardRef(({
       <AnimatePresence>
         {error && (
           <motion.p
+            id={errorId}
+            role="alert"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -207,9 +240,9 @@ export const Select = forwardRef(({
           </motion.p>
         )}
       </AnimatePresence>
-      
+
       {helper && !error && (
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <p id={helperId} className="mt-1 text-sm text-[var(--color-text-muted)]">
           {helper}
         </p>
       )}

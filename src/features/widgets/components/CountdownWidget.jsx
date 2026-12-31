@@ -7,18 +7,27 @@ import { Button } from '../../../shared/ui/Button/Button';
 /**
  * Widget Compte à rebours
  */
-export const CountdownWidget = ({ isPreview = false }) => {
-  const [targetDate, setTargetDate] = useState('');
-  const [eventName, setEventName] = useState('');
+export const CountdownWidget = ({ isPreview = false, config, onConfigChange }) => {
+  const [targetDate, setTargetDate] = useState(config?.targetDate || '');
+  const [eventName, setEventName] = useState(config?.eventName || '');
   const [timeLeft, setTimeLeft] = useState(null);
-  const [isActive, setIsActive] = useState(false);
+  const [isActive, setIsActive] = useState(config?.isActive || false);
+
+  // Synchroniser avec config persistée
+  useEffect(() => {
+    if (config?.isActive && !isActive) {
+      setIsActive(true);
+      setTargetDate(config.targetDate || '');
+      setEventName(config.eventName || '');
+    }
+  }, [config]);
 
   useEffect(() => {
     if (!isActive || !targetDate) return;
 
     const calculateTimeLeft = () => {
       const difference = new Date(targetDate) - new Date();
-      
+
       if (difference <= 0) {
         return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
       }
@@ -44,7 +53,13 @@ export const CountdownWidget = ({ isPreview = false }) => {
   const handleStart = () => {
     if (targetDate && eventName) {
       setIsActive(true);
+      onConfigChange?.({ targetDate, eventName, isActive: true });
     }
+  };
+
+  const handleStop = () => {
+    setIsActive(false);
+    onConfigChange?.({ targetDate, eventName, isActive: false });
   };
 
   const TimeUnit = ({ value, label }) => (
@@ -68,7 +83,7 @@ export const CountdownWidget = ({ isPreview = false }) => {
             </p>
           </div>
         </div>
-        
+
         {!isActive ? (
           <div className="space-y-3">
             <Input
@@ -90,7 +105,7 @@ export const CountdownWidget = ({ isPreview = false }) => {
         ) : (
           <div className="relative">
             <h5 className="text-center font-semibold mb-4">{eventName}</h5>
-            
+
             {timeLeft?.expired ? (
               <motion.div
                 initial={{ scale: 0.8 }}
@@ -108,9 +123,9 @@ export const CountdownWidget = ({ isPreview = false }) => {
                 <TimeUnit value={timeLeft?.seconds || 0} label="Sec" />
               </div>
             )}
-            
+
             <button
-              onClick={() => setIsActive(false)}
+              onClick={handleStop}
               className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-white text-xs hover:bg-red-600"
             >
               ×
@@ -121,8 +136,12 @@ export const CountdownWidget = ({ isPreview = false }) => {
     );
   }
 
-  // Mode public
-  if (!isActive || !timeLeft) return null;
+  // Mode public — utiliser config persistée
+  const displayActive = isActive || config?.isActive;
+  const displayDate = targetDate || config?.targetDate;
+  const displayName = eventName || config?.eventName;
+
+  if (!displayActive || !displayDate) return null;
 
   return (
     <motion.div
@@ -131,19 +150,19 @@ export const CountdownWidget = ({ isPreview = false }) => {
       className="w-full"
     >
       <Card glass className="text-center">
-        <h4 className="font-semibold mb-4">{eventName}</h4>
-        
-        {timeLeft.expired ? (
+        <h4 className="font-semibold mb-4">{displayName}</h4>
+
+        {timeLeft?.expired ? (
           <div className="py-4">
             <span className="text-3xl">🎉</span>
             <p className="text-xl font-bold mt-2">C'est l'heure !</p>
           </div>
         ) : (
           <div className="flex justify-center gap-3">
-            <TimeUnit value={timeLeft.days} label="Jours" />
-            <TimeUnit value={timeLeft.hours} label="Heures" />
-            <TimeUnit value={timeLeft.minutes} label="Min" />
-            <TimeUnit value={timeLeft.seconds} label="Sec" />
+            <TimeUnit value={timeLeft?.days || 0} label="Jours" />
+            <TimeUnit value={timeLeft?.hours || 0} label="Heures" />
+            <TimeUnit value={timeLeft?.minutes || 0} label="Min" />
+            <TimeUnit value={timeLeft?.seconds || 0} label="Sec" />
           </div>
         )}
       </Card>

@@ -101,7 +101,7 @@ const useParticles = (count = 20) => {
 
 /**
  * Arrière-plan animé avec différents modes
- * 
+ *
  * Types supportés:
  * - 'particles': Particules flottantes + orbes (défaut)
  * - 'gradient': Dégradé animé en plein écran
@@ -112,26 +112,34 @@ const useParticles = (count = 20) => {
 export const AnimatedBackground = ({ type = 'particles', theme }) => {
   const particles = useParticles(20);
   const [mounted, setMounted] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Reset image error when background value changes
+  useEffect(() => {
+    setImageError(false);
+  }, [theme?.backgroundValue]);
+
   if (!mounted) {
     return (
-      <div 
-        className="fixed inset-0 -z-10"
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
         style={{ background: 'var(--color-background)' }}
       />
     );
   }
 
+  const backgroundValue = theme?.backgroundValue;
+
   // Rendu selon le type de fond
   switch (type) {
     case 'gradient':
       return (
-        <div 
-          className="fixed inset-0 overflow-hidden -z-10"
+        <div
+          className="fixed inset-0 overflow-hidden z-0 pointer-events-none"
           style={{
             background: 'linear-gradient(-45deg, var(--color-primary), var(--color-secondary), var(--color-accent), var(--color-primary))',
             backgroundSize: '400% 400%',
@@ -145,49 +153,91 @@ export const AnimatedBackground = ({ type = 'particles', theme }) => {
 
     case 'solid':
       return (
-        <div 
-          className="fixed inset-0 -z-10"
+        <div
+          className="fixed inset-0 z-0 pointer-events-none"
           style={{ background: 'var(--color-background)' }}
         />
       );
 
     case 'image':
+      // If no backgroundValue or error, show fallback with particles
+      if (!backgroundValue || imageError) {
+        return (
+          <div
+            className="fixed inset-0 overflow-hidden z-0 pointer-events-none"
+            style={{ background: 'var(--color-background)' }}
+          >
+            {/* Fallback: show gradient orbs when no image */}
+            <GradientOrb variant={1} delay={0} />
+            <GradientOrb variant={2} delay={5} />
+            {!backgroundValue && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <p className="text-white/20 text-sm">Aucune image configurée</p>
+              </div>
+            )}
+          </div>
+        );
+      }
+
       return (
-        <div 
-          className="fixed inset-0 -z-10 bg-cover bg-center bg-fixed bg-no-repeat"
-          style={{ 
-            backgroundImage: theme?.backgroundValue ? `url(${theme.backgroundValue})` : 'none',
+        <div
+          className="fixed inset-0 z-0 pointer-events-none bg-cover bg-center bg-fixed bg-no-repeat"
+          style={{
+            backgroundImage: `url(${backgroundValue})`,
             backgroundColor: 'var(--color-background)'
           }}
         >
+          {/* Hidden img to detect errors */}
+          <img
+            src={backgroundValue}
+            alt=""
+            className="hidden"
+            onError={() => setImageError(true)}
+          />
           {/* Overlay pour améliorer la lisibilité */}
-          <div 
+          <div
             className="absolute inset-0"
             style={{
-              background: 'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.6) 100%)'
+              background: 'linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.5) 100%)'
             }}
           />
         </div>
       );
 
     case 'video':
+      // If no backgroundValue, show fallback
+      if (!backgroundValue) {
+        return (
+          <div
+            className="fixed inset-0 overflow-hidden z-0 pointer-events-none"
+            style={{ background: 'var(--color-background)' }}
+          >
+            <GradientOrb variant={1} delay={0} />
+            <GradientOrb variant={2} delay={5} />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <p className="text-white/20 text-sm">Aucune vidéo configurée</p>
+            </div>
+          </div>
+        );
+      }
+
       return (
-        <div className="fixed inset-0 -z-10">
-          {theme?.backgroundValue && (
-            <video
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="absolute inset-0 w-full h-full object-cover"
-            >
-              <source src={theme.backgroundValue} type="video/mp4" />
-            </video>
-          )}
+        <div className="fixed inset-0 z-0 pointer-events-none">
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover"
+            onError={() => setImageError(true)}
+          >
+            <source src={backgroundValue} type="video/mp4" />
+          </video>
           {/* Overlay pour améliorer la lisibilité */}
-          <div 
+          <div
             className="absolute inset-0"
-            style={{ background: 'rgba(0,0,0,0.5)' }}
+            style={{ background: 'rgba(0,0,0,0.4)' }}
           />
         </div>
       );
@@ -195,14 +245,14 @@ export const AnimatedBackground = ({ type = 'particles', theme }) => {
     case 'particles':
     default:
       return (
-        <div 
-          className="fixed inset-0 overflow-hidden -z-10"
+        <div
+          className="fixed inset-0 overflow-hidden z-0 pointer-events-none"
           style={{ background: 'var(--color-background)' }}
         >
           {/* Orbes de couleur animés */}
           <GradientOrb variant={1} delay={0} />
           <GradientOrb variant={2} delay={5} />
-          
+
           {/* Particules géométriques */}
           {particles.map(particle => (
             <Particle

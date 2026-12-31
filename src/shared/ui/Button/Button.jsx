@@ -12,12 +12,12 @@ const variants = {
   white: 'bg-white text-[var(--color-background)] shadow-lg hover:shadow-xl hover:bg-gray-50 active:bg-gray-100'
 };
 
-// Tailles avec hauteurs fixes pour une meilleure cohérence
+// Tailles avec hauteurs minimum 44px pour touch targets accessibles
 const sizes = {
-  sm: 'px-4 py-2 text-sm h-9',
-  md: 'px-5 py-2.5 text-base h-11',
-  lg: 'px-6 py-3 text-lg h-14',
-  xl: 'px-8 py-4 text-xl font-bold h-16'
+  sm: 'px-4 py-2.5 text-sm min-h-[44px]',
+  md: 'px-5 py-2.5 text-base min-h-[44px]',
+  lg: 'px-6 py-3 text-lg min-h-[52px]',
+  xl: 'px-8 py-4 text-xl font-bold min-h-[56px]'
 };
 
 // Icône de chargement
@@ -62,9 +62,10 @@ export const Button = forwardRef(({
   const baseClasses = `
     inline-flex items-center justify-center gap-2.5
     rounded-xl font-semibold transition-all duration-200 ease-out
-    focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/50 focus:ring-offset-2 focus:ring-offset-[var(--color-background)]
+    cursor-pointer
+    focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]
     disabled:opacity-50 disabled:cursor-not-allowed
-    hover:scale-[1.02] active:scale-[0.98]
+    active:scale-[0.98]
     ${variants[variant]}
     ${sizes[size]}
     ${fullWidth ? 'w-full' : ''}
