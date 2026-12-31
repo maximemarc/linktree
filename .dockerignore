@@ -1,0 +1,13 @@
+node_modules
+dist
+donnees
+.git
+.github
+qa
+*.log
+.env
+.env.*
+*.md
+LICENSE
+Dockerfile
+renovate.json
