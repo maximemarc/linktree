@@ -61,6 +61,16 @@ def controler(page, nom, largeur):
     page.screenshot(path=str(SORTIE / f'{nom}.png'), full_page=True)
 
 
+def controler_fenetre(page, nom):
+    """La fenêtre ouverte est au centre et tient dans l'écran (Tailwind remet à zéro la marge des <dialog>)."""
+    gauche, droite, haut, bas = page.evaluate("""() => {
+        const r = document.querySelector('dialog[open]').getBoundingClientRect(), d = document.documentElement;
+        return [r.left, d.clientWidth - r.right, r.top, d.clientHeight - r.bottom].map(Math.round);
+    }""")
+    ok(f'{nom} : fenêtre centrée', abs(gauche - droite) <= 1 and abs(haut - bas) <= 1 and min(gauche, haut) >= 0,
+       f'gauche {gauche}, droite {droite}, haut {haut}, bas {bas}')
+
+
 def tabuler_jusqua(page, nom, maximum=60):
     """Atteint un élément par Tab seulement ; échoue si le clavier n'y mène pas."""
     for _ in range(maximum):
@@ -241,11 +251,13 @@ def rendre(navigateur, theme, largeur):
     page.goto(f'{ADMIN}/admin#liens')
     page.get_by_role('button', name='Modifier « Promotion »').click()
     page.wait_for_timeout(200)
+    controler_fenetre(page, f'admin-formulaire-{theme}-{largeur}')
     controler(page, f'admin-formulaire-{theme}-{largeur}', largeur)
     page.keyboard.press('Escape')
     page.get_by_role('dialog').wait_for(state='hidden')
     page.get_by_role('button', name='Code QR').click()
     page.wait_for_timeout(200)
+    controler_fenetre(page, f'admin-qr-{theme}-{largeur}')
     controler(page, f'admin-qr-{theme}-{largeur}', largeur)
     with page.expect_download() as recu:
         page.get_by_role('button', name='Télécharger l’image').click()

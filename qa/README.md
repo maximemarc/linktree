@@ -6,8 +6,8 @@
 - `parcours` : une page vide se remplit au clavier dans l'administration (validation, planification,
   rangement, suppression annulée, conflit entre deux onglets, session expirée), puis se visite
   (lien planifié absent, aucune requête externe ni cookie, lecteur au clic, compteurs, `/admin` en 404) ;
-- `rendu <largeur>` : après le parcours, chaque écran en clair et en sombre, sans débordement ni défaut
-  WCAG 2.2 AA relevé par axe-core, avec une capture par écran.
+- `rendu <largeur>` : après le parcours, chaque écran en clair et en sombre, fenêtres centrées, sans
+  débordement ni défaut WCAG 2.2 AA relevé par axe-core, avec une capture par écran.
 
 Toute erreur de console fait échouer les deux, refus de la CSP compris.
 
