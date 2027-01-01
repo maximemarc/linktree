@@ -37,9 +37,4 @@
     line-height: 1.5;
     overflow-wrap: break-word;
   }
-  /* La remise à zéro de Tailwind retire la marge automatique qui centre une fenêtre <dialog> ;
-     Modal du design system (3.0.2) compte dessus. */
-  .modal {
-    margin: auto;
-  }
 }
