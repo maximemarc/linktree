@@ -1,61 +1,93 @@
-name: CI/CD
+---
+# Contrôles : format, lint, types, tests, construction, failles connues ; puis l'image, construite et
+# lancée comme sur le cluster (sans root, racine en lecture seule, aucune capacité). Rien n'est publié
+# ici : c'est le rôle du workflow « Image », sur une étiquette vX.Y.Z.
+name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
-
+  controles:
+    name: Contrôles
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: read # @maximemarc/design-system (voir .npmrc)
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run linting
-        run: npm run lint --if-present
-
-      - name: Build project
+          node-version: 26
+          cache: npm
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Format
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Construction
         run: npm run build
+      - name: Failles hautes ou critiques en production
+        run: npm audit --omit=dev --audit-level=high
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-
+  image:
+    name: Image en conditions du cluster
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          node-version: '20.x'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build project
-        run: npm run build
-
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
+          context: .
+          load: true
+          tags: linktree:essai
+          secrets: |
+            node_auth_token=${{ secrets.GITHUB_TOKEN }}
+          cache-from: type=gha,scope=linktree
+          cache-to: type=gha,scope=linktree,mode=max
+      - name: Essai
+        run: |
+          set -euo pipefail
+          mkdir donnees && sudo chown 1000:1000 donnees
+          docker run -d --name essai --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user 1000:1000 --memory 192m --tmpfs /tmp -v "$PWD/donnees:/donnees" \
+            -p 8080:8080 -p 8081:8081 linktree:essai
+          trap 'docker logs essai' EXIT
+          for _ in $(seq 20); do curl -fs localhost:8080/sante && break; sleep 0.5; done
+          statut() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          session=(-H 'X-Auth-Request-User: ci' -H 'X-Auth-Request-Groups: admins')
+          test "$(curl -fs localhost:8080/sante)" = ok
+          test "$(statut localhost:8080/)" = 200
+          # L'administration n'existe pas sur le port public, même avec une session forgée.
+          test "$(statut "${session[@]}" localhost:8080/admin)" = 404
+          test "$(statut "${session[@]}" localhost:8080/api/page)" = 404
+          test "$(statut localhost:8081/admin)" = 401
+          test "$(statut "${session[@]}" localhost:8081/admin)" = 200
+          # Le volume s'écrit.
+          test "$(statut "${session[@]}" -X PUT -H 'Content-Type: application/json' \
+            -d '{"version":0,"page":{"nom":"CI"}}' localhost:8081/api/page)" = 200
+          sudo test -s donnees/page.json
+          # Arrêt propre sur SIGTERM, avant les 10 s où Docker tuerait le processus.
+          docker stop essai >/dev/null
+          test "$(docker inspect -f '{{.State.ExitCode}}' essai)" = 0
